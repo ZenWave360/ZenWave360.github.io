@@ -110,6 +110,33 @@ when OrderCreated do authorizePayment {
 
 The left side is the trigger. The right side is the command. The body lists the service responsible for the work and the possible outcomes.
 
+### Rules
+
+A flow can list the business rules it follows, in natural language, in one or more `rules` blocks. A block can name the aggregate its rules are about.
+
+```zfl
+flow PlaceOrderFlow {
+    rules (Order) {
+        minimumAmount "An order total must be at least 10 EUR"
+        stock-first "Stock is reserved before payment is taken"
+    }
+
+    // starts, policies and end
+}
+```
+
+Rules are not policies. A policy (`when ... do ...`) links an event to a command; a rule states business logic that the flow must respect. A `rules` block can go anywhere inside the flow, and the aggregate in parentheses is optional; it is not checked against the flow's services.
+
+A `when ... do` or `do` block names the rules it applies with `@rules(...)`, which takes one or more rule names from the same flow. A rule name containing `-` is written quoted.
+
+```zfl
+@rules(minimumAmount, "stock-first")
+when PlaceOrderRequested do placeOrder {
+    service OrdersCheckout.OrdersCheckoutService for (Order)
+    emits OrderPlaced
+}
+```
+
 ### Branches
 
 Business flows rarely have only one outcome. ZFL keeps branches explicit by naming each event that a command can emit.
@@ -464,6 +491,7 @@ Annotations decorate systems, services, starts, policies, commands, fields, and 
 @actor(Customer)
 @time("10 minutes after OrderCreated")
 @compensates(reserveStock)
+@rules(minimumAmount, "stock-first")
 ```
 
 Annotation values can be simple values, arrays, objects, or key-value pairs depending on the annotation.
@@ -511,15 +539,33 @@ Available validations:
 
 ## Flows
 
-A flow groups starts, policies, command definitions, and end states.
+A flow groups starts, policies, command definitions, rules, and end states.
 
 ```zfl
 flow <FlowName> {
-    [<start> | <when> | <do> | <end>]*
+    [<start> | <when> | <do> | <rules> | <end>]*
 }
 ```
 
 An empty flow such as `flow Booking { }` is valid, so you can name a flow first and fill it in later.
+
+## Rules
+
+```zfl
+rules [(<AggregateName>)] {
+    [<ruleName> "<text>"]*
+}
+```
+
+A rule name may contain `-`. The text is a string, on one line or several.
+
+A `when ... do` or `do` block lists the rules it applies with an annotation:
+
+```zfl
+@rules(<ruleName>[, <ruleName>]*)
+```
+
+A rule name containing `-` is written quoted: `@rules("stock-first")`.
 
 ## Starts
 

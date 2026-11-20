@@ -18,7 +18,7 @@ This method puts a model at the center of the spec instead. Business flows, doma
 ## Principles
 
 1. **The model is the spec.** Business flows in [ZFL](/docs/event-driven-design/zenwave-flow-language/), bounded contexts in [ZDL](/docs/event-driven-design/zenwave-domain-language/), contracts in [OpenAPI](/API-First/OpenAPI/) and [AsyncAPI](/API-First/AsyncAPI/).
-2. **Prose lives inside the model, not around it.** Doc comments, business policies and ADRs explain the model. Free-standing documents (PRDs, research notes, generated Markdown specs) feed the design, never the implementation.
+2. **Prose lives inside the model, not around it.** Doc comments, business rules and ADRs explain the model. Free-standing documents (PRDs, research notes, generated Markdown specs) feed the design, never the implementation.
 3. **Humans review projections, not prose.** Diagrams, state machines, sequence diagrams per branch, API contracts and generated code are all projections of the same model, and they are faster to validate than any document.
 4. **Approved means approved.** Agents treat as decided only what is in the approved model baseline.
 5. **Agents challenge the model; they never edit it.** When implementation shows the model is wrong, agents stop and propose changes. A human decides.
