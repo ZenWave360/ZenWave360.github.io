@@ -1,0 +1,81 @@
+---
+title: "Kafka record keys from ZDL"
+description: "Declare Kafka record keys and optional event headers in ZDL, then generate the AsyncAPI contract and Java producer."
+slug: "/posts/kafka-record-keys-from-zdl/"
+date: "2026-12-01T09:00:00+01:00"
+author: "Ivan Garcia Sainz-Aja"
+excerpt: "ZenWave SDK 2.10.0 can derive Kafka record keys and optional headers from your event payload."
+tags:
+  - "ZenWave SDK"
+  - "AsyncAPI"
+  - "Kafka"
+---
+
+When an order goes through several stock checks, downstream consumers often need to process its events in the order they were written. ZenWave SDK 2.10.0 lets you declare that the Kafka record key comes from the order ID, generate the AsyncAPI contract from ZDL, and use the same contract with Spring Cloud Stream or Spring Kafka.
+
+## Why key by order ID?
+
+Suppose two stock checks for `order-42` both produce `StockUnavailable` events. With Kafka's default key-based partitioning and a stable partition count, records with the same serialized key go to the same partition of that topic. Consumers can read those records in partition order while other partitions are processed in parallel. An unkeyed record can still be published on an ordinary topic, but it loses that per-order routing. [Kafka producer configuration](https://kafka.apache.org/44/configuration/producer-configs/)
+
+The Kafka record has a dedicated key field alongside its headers and value. The AsyncAPI Kafka message binding describes that key. The `customer-id` header in this example is metadata consumers can read independently. Earlier ZenWave specs could declare `kafka_messageKey` as a message header to pass routing information through Spring. The binding now gives the record key a place in the contract that both producer templates understand. [AsyncAPI Kafka message binding](https://www.asyncapi.com/docs/reference/bindings/kafka#message-binding-object)
+
+## From ZDL to a keyed record
+
+Declare the key field and any optional headers on the event emitted by your service.
+
+```zdl
+@asyncapi({channel: "stock-unavailable", topic: "orders.stock-unavailable", key: orderId})
+@header(name: "customer-id", type: String, runtimeExpression: "$message.payload#{#this.customerId}")
+@header(name: "trace-id", type: String)
+event StockUnavailable {
+    orderId String
+    customerId String
+}
+```
+
+Run `zdl-to-asyncapi`. It infers the key schema from `orderId` and generates this part of the message definition.
+
+```yaml
+bindings:
+  kafka:
+    bindingVersion: '0.5.0'
+    key:
+      type: string
+      x-runtime-expression: '$message.payload#{#this.orderId}'
+headers:
+  type: object
+  properties:
+    customer-id:
+      type: string
+      x-runtime-expression: '$message.payload#{#this.customerId}'
+    trace-id:
+      type: string
+```
+
+Generate the Java producer with `asyncapi-generator`. At send time it evaluates the Spring Expression Language (SpEL) expressions against the payload. This supplies the record key and `customer-id`. The caller can supply `trace-id`.
+
+```java
+producer.onStockUnavailable(event, new StockUnavailableHeaders().traceId(traceId));
+```
+
+A caller-supplied `withKafkaKey(value)` takes precedence. Explicit `withKafkaKey(null)` sends an unkeyed record, as does a selected expression that evaluates to null. When a spec contains both a binding expression and a legacy `kafka_messageKey` expression, the binding wins. Legacy-only specs continue to use their existing expression.
+
+## Spring Cloud Stream and Spring Kafka
+
+Choose `templates=SpringCloudStream` or `templates=SpringKafka` when generating the producer. Both templates resolve the key before sending. The difference is which Spring component turns the message into a Kafka record.
+
+**Spring Cloud Stream** sends a Spring `Message` through `StreamBridge` to a named output binding. The Kafka binder reads the internal `KafkaHeaders.KEY` (`kafka_messageKey`) header and uses its value as the Kafka record key. For this channel, map `stock-unavailable-out` to the topic in `application.yml`. Leave binder partition selection unset when you want Kafka to choose the partition from the record key. Spring Cloud Stream's `partitionKeyExpression` configures binder-side partition selection. [Spring Cloud Stream Kafka partitioning](https://docs.spring.io/spring-cloud-stream/reference/kafka/kafka-binder/partitions.html)
+
+```yaml
+spring.cloud.stream.bindings.stock-unavailable-out.destination: orders.stock-unavailable
+```
+
+**Spring Kafka** uses the configured topic directly. The generated producer passes its Spring `Message` to the `KafkaTemplate` message converter, which reads `KafkaHeaders.KEY` into `ProducerRecord.key()`. The producer sends that record through `KafkaTemplate` and waits for the send result up to the configured timeout. [Spring Kafka sending messages](https://docs.spring.io/spring-kafka/reference/kafka/sending-messages.html)
+
+```yaml
+app.kafka.topics.stock-unavailable.topic: orders.stock-unavailable
+```
+
+In both cases, configure the Kafka key serializer for the key type in your application. Avro string fields can return `Utf8`. For a binding with `type: string`, the generated producer converts a `CharSequence` returned by the expression to a Java `String` so Kafka's `StringSerializer` can encode it. If you're migrating an existing keyed topic, keep the serialized key bytes stable to preserve its partition mapping. With the Modulith outbox, the generated producer resolves the key and headers before publishing the application event, so a retry can reuse the resolved values.
+
+[Producing Domain Events](/docs/zenwave-sdk/producing-domain-events/) · [AsyncAPI Generator configuration](/zenwave-sdk/plugins/asyncapi-generator/)

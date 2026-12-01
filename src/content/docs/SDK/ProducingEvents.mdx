@@ -50,6 +50,35 @@ Will generate the following sections in an AsyncAPI definition:
 
 > 💡 This is as a compact format as it can get!! Saving you a lot of typing and giving you very concise representation of your events.
 
+## Kafka record keys and optional headers
+
+Use `key` on the event's `@asyncapi` annotation to select a scalar payload field as the Kafka record key. Add one `@header` annotation per optional header.
+
+```zdl
+@asyncapi({channel: "stock-unavailable", topic: "orders.stock-unavailable", key: orderId})
+@header({name: "customer-id", type: String, runtimeExpression: "$message.payload#{#this.customerId}"})
+@header({name: "trace-id", type: String})
+event StockUnavailable {
+    orderId String
+    customerId String
+}
+```
+
+Run `zdl-to-asyncapi` to generate the message contract. The key appears on the message binding.
+
+```yaml
+bindings:
+  kafka:
+    bindingVersion: '0.5.0'
+    key:
+      type: string
+      x-runtime-expression: '$message.payload#{#this.orderId}'
+```
+
+Generate the producer with `asyncapi-generator`. At send time it reads `orderId` and fills the `customer-id` header using Spring Expression Language (SpEL). Callers can supply `trace-id` and override the record key with `headers.withKafkaKey(value)`. An explicit null override or a key expression that resolves to null sends an unkeyed record. A binding expression takes precedence over a legacy `kafka_messageKey` expression. Spring Cloud Stream uses `kafka_messageKey` internally.
+
+See the [AsyncAPI Generator configuration](/zenwave-sdk/plugins/asyncapi-generator/).
+
 ## API-First Code Generator from AsyncAPI
 
 You can use [API-First AsyncAPI Maven Plugin](/zenwave-sdk/plugins/asyncapi-spring-cloud-streams3/#maven-plugin-configuration-api-first) to generate models (DTOs) and a producer implementation.
