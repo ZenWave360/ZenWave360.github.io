@@ -6,20 +6,21 @@ const PLUGINS_DIR = 'src/content/docs/Plugins';
 const GITHUB_BASE_URL = 'https://raw.githubusercontent.com/ZenWave360/zenwave-sdk/develop';
 
 function sanitizeForMdx(content) {
+  // Preserve fenced blocks and inline code before escaping MDX-like syntax in prose.
+  const codeSegments = [];
+  content = content.replace(/```[\s\S]*?```|(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g, (match) => {
+    codeSegments.push(match);
+    return `__CODE_SEGMENT_${codeSegments.length - 1}__`;
+  });
+
   content = content.replace(/<\/([^>]+)>!--/g, '</$1><!--');
   content = content.replace(/\bClass<\?\s+extends\s+(\w+)>/g, '`Class<? extends $1>`');
-
-  const codeBlocks = [];
-  content = content.replace(/```[\s\S]*?```/g, (match) => {
-    codeBlocks.push(match);
-    return `__CODE_BLOCK_${codeBlocks.length - 1}__`;
-  });
 
   content = content.replace(/<!--\s*TOC\s*-->\n?/g, '');
   content = content.replace(/(?<!`)<([a-zA-Z][a-zA-Z0-9]*)>(?!`)/g, '`<$1>`');
   content = content.replace(/(?<!`)(\$\.[a-zA-Z.]*<[^>]+>[a-zA-Z.]*)(?!`)/g, '`$1`');
 
-  content = content.replace(/__CODE_BLOCK_(\d+)__/g, (_, index) => codeBlocks[Number(index)]);
+  content = content.replace(/__CODE_SEGMENT_(\d+)__/g, (match, index) => codeSegments[Number(index)] ?? match);
 
   return content;
 }
