@@ -92,6 +92,7 @@ export default defineConfig({
             { label: 'Kotlin Backend Application', link: '/zenwave-sdk/plugins/customizations/kotlin-backend-application/' },
             { label: 'OpenAPI Controllers', link: '/zenwave-sdk/plugins/openapi-controllers/' },
             { label: 'OpenAPI Spring WebTestClient', link: '/zenwave-sdk/plugins/openapi-spring-webtestclient/' },
+            { label: 'EventCatalog Generator', link: '/zenwave-sdk/plugins/event-catalog-generator/' },
             { label: 'OpenAPI Karate', link: '/zenwave-sdk/plugins/openapi-karate/' },
             { label: 'ZDL to OpenAPI', link: '/zenwave-sdk/plugins/zdl-to-openapi/' },
             { label: 'ZDL to AsyncAPI', link: '/zenwave-sdk/plugins/zdl-to-asyncapi/' },
