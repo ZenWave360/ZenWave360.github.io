@@ -52,7 +52,7 @@ export default defineConfig({
       },
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/ZenWave360' },
-        { icon: 'discord', label: 'Discord', href: 'https://discord.gg/TWyXEeV2Ae' },
+        { icon: 'discord', label: 'Discord', href: 'https://discord.gg/WWMUUdEwr7' },
       ],
       sidebar: [
         {
