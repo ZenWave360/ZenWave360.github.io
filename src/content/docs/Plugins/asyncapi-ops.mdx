@@ -212,7 +212,7 @@ Channel addresses can contain `{parameter}` expressions. How the generator resol
 
 ### Enumerable parameters → one resource set per value
 
-When `parameters.`<name>`.enum` is present, the spec is the source of truth and no CLI input is required. One topic (plus its Schema Registry subjects, ACLs and retry/DLQ topics) is generated per declared value:
+When `parameters.<name>.enum` is present, the spec is the source of truth and no CLI input is required. One topic (plus its Schema Registry subjects, ACLs and retry/DLQ topics) is generated per declared value:
 
 ```yaml
 channels:
