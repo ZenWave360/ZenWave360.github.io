@@ -31,7 +31,7 @@ The input is a `zenwave-architecture.yml` master file. That file does not contai
 
 The generator, with [zenwave-architecture](https://github.com/ZenWave360/zenwave-architecture), follows those pointers, parses each artifact, and writes an EventCatalog content tree. The rest of this post is that projection: which source becomes which catalog page, and how the identifiers are assigned.
 
-The examples come from [Arcadia Editions](https://github.com/arcadia-editions/arcadia-editions-architecture/blob/main/zenwave-architecture.yml), a fictional public showcase. Treat the generated catalog as a complete walkthrough, not as a product you should depend on.
+The examples come from [Arcadia Editions](https://github.com/arcadia-editions/arcadia-editions-architecture/blob/website-docs/2026-12/zenwave-architecture.yml), a fictional public showcase. Treat the generated catalog as a complete walkthrough, not as a product you should depend on.
 
 ## The projection in one picture
 
@@ -359,7 +359,7 @@ Generation is only useful if it is the catalog, not a snapshot someone pasted on
 
 [arcadia-event-catalog](https://github.com/arcadia-editions/arcadia-event-catalog) keeps the EventCatalog application in `site/` and the generated tree in `event-catalog-content/`. The generator can clean the content folder without touching the app, the workflows, or the lockfile.
 
-[`scripts/generate-catalog.sh`](https://github.com/arcadia-editions/arcadia-event-catalog/blob/main/scripts/generate-catalog.sh) is the whole mapping described above, invoked as:
+[`scripts/generate-catalog.sh`](https://github.com/arcadia-editions/arcadia-event-catalog/blob/website-docs/2026-12/scripts/generate-catalog.sh) is the whole mapping described above, invoked as:
 
 ```shell
 jbang zw \
@@ -371,7 +371,7 @@ jbang zw \
   outputFolder=event-catalog-content
 ```
 
-[`update-catalog.yml`](https://github.com/arcadia-editions/arcadia-event-catalog/blob/main/.github/workflows/update-catalog.yml) runs that script when an API repository dispatches `api-updated`, or when someone triggers the workflow by hand. It verifies, builds, opens a pull request, merges through `main`, and publishes the site.
+[`update-catalog.yml`](https://github.com/arcadia-editions/arcadia-event-catalog/blob/website-docs/2026-12/.github/workflows/update-catalog.yml) runs that script when an API repository dispatches `api-updated`, or when someone triggers the workflow by hand. It verifies, builds, opens a pull request, merges through `main`, and publishes the site.
 
 The enforcement loop is the same shape as API First Ops, with a different artifact:
 

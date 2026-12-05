@@ -56,7 +56,7 @@ That single line reorganizes how your Spring Boot project is generated.
 
 ### CleanHexagonalProjectLayout, the default
 
-The [CleanHexagonalProjectLayout](https://github.com/ZenWave360/zenwave-sdk/blob/main/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/CleanHexagonalProjectLayout.java) places the business application inside a `core` package. The domain model, service interfaces, outbound dependencies, and service implementations remain together at the center, while web and event adapters stay outside, beside the infrastructure code.
+The [CleanHexagonalProjectLayout](https://github.com/ZenWave360/zenwave-sdk/blob/v2.10.0/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/CleanHexagonalProjectLayout.java) places the business application inside a `core` package. The domain model, service interfaces, outbound dependencies, and service implementations remain together at the center, while web and event adapters stay outside, beside the infrastructure code.
 
 ```text
 📦 io.zenwave360.example
@@ -83,11 +83,11 @@ This is the structure ZenWave SDK generates by default. It gives a service clear
 
 ### DefaultProjectLayout
 
-[DefaultProjectLayout](https://github.com/ZenWave360/zenwave-sdk/blob/main/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/DefaultProjectLayout.java) is currently another name for `CleanHexagonalProjectLayout`, and both generate the same structure. You can omit the layout option or select either name explicitly.
+[DefaultProjectLayout](https://github.com/ZenWave360/zenwave-sdk/blob/v2.10.0/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/DefaultProjectLayout.java) is currently another name for `CleanHexagonalProjectLayout`, and both generate the same structure. You can omit the layout option or select either name explicitly.
 
 ### LayeredProjectLayout
 
-[LayeredProjectLayout](https://github.com/ZenWave360/zenwave-sdk/blob/main/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/LayeredProjectLayout.java) follows the classical three tier architecture, where the web layer calls the service layer, the service layer calls the repository layer, and all three work with the same domain model.
+[LayeredProjectLayout](https://github.com/ZenWave360/zenwave-sdk/blob/v2.10.0/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/LayeredProjectLayout.java) follows the classical three tier architecture, where the web layer calls the service layer, the service layer calls the repository layer, and all three work with the same domain model.
 
 ```text
 📦 io.zenwave360.example
@@ -109,7 +109,7 @@ The repository interface and its implementation share the same package because t
 
 ### SimpleDomainProjectLayout
 
-[SimpleDomainProjectLayout](https://github.com/ZenWave360/zenwave-sdk/blob/main/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/SimpleDomainProjectLayout.java) is the smallest layout. The domain model, DTOs, events, and mappers keep their own packages, while services, repositories, controllers, and listeners live directly under the base package.
+[SimpleDomainProjectLayout](https://github.com/ZenWave360/zenwave-sdk/blob/v2.10.0/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/SimpleDomainProjectLayout.java) is the smallest layout. The domain model, DTOs, events, and mappers keep their own packages, while services, repositories, controllers, and listeners live directly under the base package.
 
 ```text
 📦 io.zenwave360.example
@@ -129,7 +129,7 @@ There are no port boundaries to navigate, which is useful when a module has one 
 
 ### HexagonalProjectLayout
 
-[HexagonalProjectLayout](https://github.com/ZenWave360/zenwave-sdk/blob/main/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/HexagonalProjectLayout.java) follows Hexagonal Architecture, also known as Ports and Adapters. The `domain` and `application` packages form the interior of the hexagon. Application ports and their implementations remain grouped under `application`, while driving and driven adapters live as siblings under `adapter.in` and `adapter.out`.
+[HexagonalProjectLayout](https://github.com/ZenWave360/zenwave-sdk/blob/v2.10.0/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/HexagonalProjectLayout.java) follows Hexagonal Architecture, also known as Ports and Adapters. The `domain` and `application` packages form the interior of the hexagon. Application ports and their implementations remain grouped under `application`, while driving and driven adapters live as siblings under `adapter.in` and `adapter.out`.
 
 ```text
 📦 io.zenwave360.example
@@ -160,7 +160,7 @@ Choose this layout when the team wants ports, adapters, and their direction to b
 
 ### CleanArchitectureProjectLayout
 
-[CleanArchitectureProjectLayout](https://github.com/ZenWave360/zenwave-sdk/blob/main/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/CleanArchitectureProjectLayout.java) organizes packages using the ring vocabulary described by Robert C. Martin in *Clean Architecture* (2017). Most generated classes keep their familiar names, such as services, repositories, controllers, and listeners, but the packages place them in their architectural ring. Domain types live in `domain`, service interfaces and repository interfaces are placed under `usecase.boundary.input` and `usecase.boundary.output`, service implementations live under `usecase.interactor`, and controllers, listeners, handlers, and repository implementations live under `adapter`.
+[CleanArchitectureProjectLayout](https://github.com/ZenWave360/zenwave-sdk/blob/v2.10.0/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/CleanArchitectureProjectLayout.java) organizes packages using the ring vocabulary described by Robert C. Martin in *Clean Architecture* (2017). Most generated classes keep their familiar names, such as services, repositories, controllers, and listeners, but the packages place them in their architectural ring. Domain types live in `domain`, service interfaces and repository interfaces are placed under `usecase.boundary.input` and `usecase.boundary.output`, service implementations live under `usecase.interactor`, and controllers, listeners, handlers, and repository implementations live under `adapter`.
 
 ```text
 📦 io.zenwave360.example
@@ -309,7 +309,7 @@ config {
 
 The modular monolith example above follows the same idea, using the common package fields to move shared Java sources without changing the layout of every module. This form of customization remains close to the ZDL model, where the next person can see it, and is usually the simplest place to begin.
 
-When the complete package structure is different, you can create a Java class that extends [ProjectLayout](https://github.com/ZenWave360/zenwave-sdk/blob/main/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/ProjectLayout.java), or extend the existing layout that is closest to your architecture. From there you can define every package once and reuse the new layout across projects.
+When the complete package structure is different, you can create a Java class that extends [ProjectLayout](https://github.com/ZenWave360/zenwave-sdk/blob/v2.10.0/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/ProjectLayout.java), or extend the existing layout that is closest to your architecture. From there you can define every package once and reuse the new layout across projects.
 
 ## Validate the architecture with jMolecules
 

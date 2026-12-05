@@ -3,13 +3,19 @@ import ZenThemeProvider from '../components/ZenThemeProvider.astro';
 import ZenFooter from '../components/ZenFooter.astro';
 import ZenTopBar from '../components/ZenTopBar.astro';
 import '../styles/zenwave.css';
+import { socialImageUrl } from '../utils/social';
 
 interface Props {
   title: string;
   description?: string;
+  /** Social card image (site path), e.g. the post cover. Defaults to the site-wide image. */
+  image?: string;
+  type?: 'website' | 'article';
 }
 
-const { title, description } = Astro.props;
+const { title, description, image, type = 'website' } = Astro.props;
+const ogImage = socialImageUrl(Astro.site, image);
+const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
 ---
 
 <html lang="en">
@@ -18,6 +24,14 @@ const { title, description } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title} | ZenWave 360</title>
     {description && <meta name="description" content={description} />}
+    <meta property="og:title" content={title} />
+    <meta property="og:type" content={type} />
+    <meta property="og:url" content={pageUrl} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:site_name" content="ZenWave 360" />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogImage} />
     <link rel="icon" type="image/svg+xml" href="/zenwave-brand/zenwave-logo.svg" />
     <ZenThemeProvider />
     <script

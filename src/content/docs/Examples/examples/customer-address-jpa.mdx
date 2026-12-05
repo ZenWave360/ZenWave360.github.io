@@ -10,7 +10,7 @@ import CodeGeneration from '../../../../components/CodeGeneration.astro';
 # Customer Address JPA Service
 Canonical ZenWave example of a DDD Aggregate with JPA persistence and Externalized Domain Events.
 
-This is a canonical example of a ZenWave designed and generated project, around a DDD Aggregate persisted with JPA and externalized Domain Events published to a Kafka topic. You can find the [Complete Source Code](https://github.com/ZenWave360/zenwave-playground/tree/main/examples/customer-address-jpa) at GitHub.
+This is a canonical example of a ZenWave designed and generated project, around a DDD Aggregate persisted with JPA and externalized Domain Events published to a Kafka topic. You can find the [Complete Source Code](https://github.com/ZenWave360/zenwave-playground/tree/v20260120/examples/customer-address-jpa) at GitHub.
 
 ## What You'll Learn
 - How to model a DDD aggregate using ZDL
@@ -73,17 +73,17 @@ MASTERCARD(2)
 
 With these REST Endpoints:
 
-https://github.com/ZenWave360/zenwave-playground/blob/main/examples/customer-address-jpa/src/main/resources/public/apis/openapi.yml
+https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/customer-address-jpa/src/main/resources/public/apis/openapi.yml
 
-![OpenAPI Endpoints](https://github.com/ZenWave360/zenwave-playground/raw/main/examples/customer-address-jpa/src/main/resources/public/apis/endpoints-screenshot.png)
+![OpenAPI Endpoints](https://github.com/ZenWave360/zenwave-playground/raw/v20260120/examples/customer-address-jpa/src/main/resources/public/apis/endpoints-screenshot.png)
 
 ### Externalized Domain Events with AsyncAPI
 
 And these Domain Events published to a Kafka Topic:
 
-https://github.com/ZenWave360/zenwave-playground/blob/main/examples/customer-address-jpa/src/main/resources/public/apis/asyncapi.yml
+https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/customer-address-jpa/src/main/resources/public/apis/asyncapi.yml
 
-![AsyncAPI Operations](https://github.com/ZenWave360/zenwave-playground/raw/main/examples/customer-address-jpa/src/main/resources/public/apis/asyncapi-operations.png)
+![AsyncAPI Operations](https://github.com/ZenWave360/zenwave-playground/raw/v20260120/examples/customer-address-jpa/src/main/resources/public/apis/asyncapi-operations.png)
 
 ## Building with ZenWave Domain Model and SDK
 
@@ -220,7 +220,7 @@ ZenWave SDK generates a complete suit of both Unit and Integration Tests:
 
 #### Core Integration Tests
 
-`BackendApplicationDefaultPlugin` generates Integration Tests for `infrastructure` or `outbound adapter classes` (repositories in this case) that run as `@SpringBootTest` against TestContainers using [docker-compose.yml](https://github.com/ZenWave360/zenwave-playground/blob/main/examples/customer-address-jpa/docker-compose.yml) configuration.
+`BackendApplicationDefaultPlugin` generates Integration Tests for `infrastructure` or `outbound adapter classes` (repositories in this case) that run as `@SpringBootTest` against TestContainers using [docker-compose.yml](https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/customer-address-jpa/docker-compose.yml) configuration.
 
 These tests verify that JPA configuration and entity relationships are correctly mapped. As the developer, you need to populate tests with input data and assertions, and provide initial database state in the standard `src/test/resources/data.sql` file. These integration tests are transactional, so the database state is rolled back to its original state after each test.
 

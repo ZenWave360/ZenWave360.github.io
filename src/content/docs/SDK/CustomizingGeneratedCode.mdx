@@ -66,7 +66,7 @@ config {
 }
 ```
 
-For a complete customization, you can create your own implementation of the [ProjectLayout](https://github.com/ZenWave360/zenwave-sdk/blob/main/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/ProjectLayout.java#L13) class.
+For a complete customization, you can create your own implementation of the [ProjectLayout](https://github.com/ZenWave360/zenwave-sdk/blob/v2.10.0/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/ProjectLayout.java#L13) class.
 
 > Tip: You can organize your application into multiple modules, each using a different layout.
 
@@ -79,7 +79,7 @@ This is the default project layout, which the source code templates are designed
 
 &nbsp;
 <RemoteCode summary="CleanHexagonalProjectLayout" visibleRange="3,33" language="java" collapsed={false} showLegend={true}
-            url="https://github.com/ZenWave360/zenwave-sdk/blob/main/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/CleanHexagonalProjectLayout.java" />
+            url="https://github.com/ZenWave360/zenwave-sdk/blob/v2.10.0/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/CleanHexagonalProjectLayout.java" />
 &nbsp;
 <Image alt="ZenWave SDK Modeling Languages" src="/images/SDK-ServiceImplementation-Hexagonal.dark.png" />
 
@@ -101,21 +101,21 @@ If you believe your project genuinely requires the ability to swap persistence i
 This is the classical layered architecture with `domain`, `repository`, `events`, `commands`, `service` and `web` layers.
 
 <RemoteCode summary="LayeredProjectLayout" visibleRange="3,33" language="java" collapsed={false} showLegend={true}
-            url="https://github.com/ZenWave360/zenwave-sdk/blob/main/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/LayeredProjectLayout.java" />
+            url="https://github.com/ZenWave360/zenwave-sdk/blob/v2.10.0/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/LayeredProjectLayout.java" />
 
 ### SimpleDomainProjectLayout
 
 This is a very simple and flat structure, with no particular layering. It's useful for small services or modules with just one entity or aggregate.
 
 <RemoteCode summary="SimpleDomainProjectLayout" visibleRange="3,33" language="java" collapsed={false} showLegend={true}
-            url="https://github.com/ZenWave360/zenwave-sdk/blob/main/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/SimpleDomainProjectLayout.java" />
+            url="https://github.com/ZenWave360/zenwave-sdk/blob/v2.10.0/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/SimpleDomainProjectLayout.java" />
 
 ### HexagonalProjectLayout
 
 This layout follows a stricter naming convention for hexagonal architecture, with domain, ports, application core, and adapters.
 
-<RemoteCode summary="HexagonalProjectLayout" visibleRange="3,35" language="java" collapsed={false} showLegend={true}
-            url="https://github.com/ZenWave360/zenwave-sdk/blob/main/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/HexagonalProjectLayout.java" />
+<RemoteCode summary="HexagonalProjectLayout" visibleRange="3,33" language="java" collapsed={false} showLegend={true}
+            url="https://github.com/ZenWave360/zenwave-sdk/blob/v2.10.0/zenwave-sdk-cli/src/main/java/io/zenwave360/sdk/zdl/layouts/HexagonalProjectLayout.java" />
 
 
 ## Modular Monoliths
