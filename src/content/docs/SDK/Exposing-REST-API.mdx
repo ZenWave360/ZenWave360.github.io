@@ -46,7 +46,7 @@ Now you can use `ZDLToOpenAPIPlugin` to generate an OpenAPI definition from your
 <RemoteCode
   summary="ZDLToOpenAPIPlugin in zenwave-scripts.zw"
   language="zdl" collapsed={false} visibleRange="6,10"
-  url="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/customer-address-jpa/zenwave-scripts.zw" />
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/zenwave-scripts.zw" />
 
 Remember that this is equivalent to running:
 
@@ -76,10 +76,10 @@ All `@get`, `@post`, `@put`, `@delete`, `@patch` support the following syntax:
 <CodeGeneration
   text1="When using the `ZDLToOpenAPIPlugin`, the following"
   sourceTitle="decorated service:" sourceLanguage="zdl" sourceVisibleRange="55,68" sourceCollapsed={false}
-  sourceUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/customer-address-jpa/zenwave-model.zdl"
+  sourceUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/zenwave-model.zdl"
   text2="would produce this openapi definition:"
   outputTitle="src/main/resources/public/apis/openapi.yml" outputLanguage="yaml" outputCollapsed={true}
-  outputUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/customer-address-jpa/src/main/resources/public/apis/openapi.yml"
+  outputUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/src/main/resources/public/apis/openapi.yml"
 />
 
 #### Using `@get`
@@ -89,10 +89,10 @@ As you would expect, `@get` will generate a `GET` operations, with path and quer
 <CodeGeneration
   text1="When using the `ZDLToOpenAPIPlugin`, the following"
   sourceTitle="this service command:" sourceLanguage="zdl" sourceVisibleRange="59,60" sourceCollapsed={false}
-  sourceUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/customer-address-jpa/zenwave-model.zdl"
+  sourceUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/zenwave-model.zdl"
   text2="would produce this:"
   outputTitle="src/main/resources/public/apis/openapi.yml" outputLanguage="yaml" outputVisibleRange="45,63" outputCollapsed={false}
-  outputUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/customer-address-jpa/src/main/resources/public/apis/openapi.yml"
+  outputUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/src/main/resources/public/apis/openapi.yml"
 />
 
 If the method command has a command payload, it will be expanded as path or query parameters.
@@ -119,10 +119,10 @@ Posts are used to create new resources. The default status code is `201`, if you
 <CodeGeneration
   text1="When using the `ZDLToOpenAPIPlugin`, the following"
   sourceTitle="this service command:" sourceLanguage="zdl" sourceVisibleRange="57,58" sourceCollapsed={false}
-  sourceUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/customer-address-jpa/zenwave-model.zdl"
+  sourceUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/zenwave-model.zdl"
   text2="would produce this:"
   outputTitle="src/main/resources/public/apis/openapi.yml" outputLanguage="yaml" outputVisibleRange="27,44" outputCollapsed={false}
-  outputUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/customer-address-jpa/src/main/resources/public/apis/openapi.yml"
+  outputUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/src/main/resources/public/apis/openapi.yml"
 />
 
 You can also use `@post` to implement search operations, in this case you should use `status: 200` to indicate that the operation returns a list of resources:
@@ -141,10 +141,10 @@ You can also use `@post` to implement search operations, in this case you should
 <CodeGeneration
   text1="When using the `ZDLToOpenAPIPlugin`, the following"
   sourceTitle="this service command:" sourceLanguage="zdl" sourceVisibleRange="61,62" sourceCollapsed={false}
-  sourceUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/customer-address-jpa/zenwave-model.zdl"
+  sourceUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/zenwave-model.zdl"
   text2="would produce this:"
   outputTitle="src/main/resources/public/apis/openapi.yml" outputLanguage="yaml" outputVisibleRange="64,87" outputCollapsed={false}
-  outputUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/customer-address-jpa/src/main/resources/public/apis/openapi.yml"
+  outputUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/src/main/resources/public/apis/openapi.yml"
 />
 
 #### Using `@delete` for Deleting Resources
@@ -154,10 +154,10 @@ Delete operations would return a `204` status code by default, but you can chang
 <CodeGeneration
   text1="When using the `ZDLToOpenAPIPlugin`, the following"
   sourceTitle="this service command:" sourceLanguage="zdl" sourceVisibleRange="63,64" sourceCollapsed={false}
-  sourceUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/customer-address-jpa/zenwave-model.zdl"
+  sourceUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/zenwave-model.zdl"
   text2="would produce this:"
   outputTitle="src/main/resources/public/apis/openapi.yml" outputLanguage="yaml" outputVisibleRange="88,101" outputCollapsed={false}
-  outputUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/customer-address-jpa/src/main/resources/public/apis/openapi.yml"
+  outputUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/src/main/resources/public/apis/openapi.yml"
 />
 
 #### Using `@patch` for Partial Updates
@@ -194,23 +194,23 @@ Because `Map input` contains only the properties that where actually send by the
 <CodeGeneration
   text1="When using the `ZDLToOpenAPIPlugin`, the following"
   sourceTitle="this `@paginated` service command:" sourceLanguage="zdl" sourceVisibleRange="65,67" sourceCollapsed={false}
-  sourceUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/customer-address-jpa/zenwave-model.zdl"
+  sourceUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/zenwave-model.zdl"
   text2="would produce this:"
   outputTitle="src/main/resources/public/apis/openapi.yml" outputLanguage="yaml" outputVisibleRange="102,123" outputCollapsed={false}
-  outputUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/customer-address-jpa/src/main/resources/public/apis/openapi.yml"
+  outputUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/src/main/resources/public/apis/openapi.yml"
 />
 
 With the `CustomerPaginated` schema defined as:
 
 <RemoteCode
   title="#/components/schemas/CustomerPaginated" language="yml" visibleRange="162,169" collapsed={false}
-  url="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/customer-address-jpa/src/main/resources/public/apis/openapi.yml" />
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/src/main/resources/public/apis/openapi.yml" />
 
 And the following `components` definition:
 
 <RemoteCode
   title="Supporting Schemas for Pagination" language="yml" visibleRange="222,271" collapsed={true}
-  url="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/customer-address-jpa/src/main/resources/public/apis/openapi.yml" />
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/src/main/resources/public/apis/openapi.yml" />
 
 ### File Uploads
 

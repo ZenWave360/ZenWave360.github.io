@@ -138,8 +138,8 @@ export default defineConfig({
                   link: '/docs/examples/ddd-examples/order-fullillment-kotlin/',
                 },
                 {
-                  label: 'Customer Master Data Service (JPA)',
-                  link: '/docs/examples/ddd-examples/customer-address-jpa/',
+                  label: 'Transactional Outbox with Spring Modulith (JPA)',
+                  link: '/docs/examples/ddd-examples/transactional-outbox-modulith-jpa/',
                 },
                 {
                   label: 'Kustomer Master Data Service (Kotlin + JPA) (Kotlin)',

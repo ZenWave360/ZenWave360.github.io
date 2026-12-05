@@ -206,7 +206,7 @@ event CustomerEvent {
 
 With [ZenWave Platform for VS Code](/zenwave-platform/) installed, errors show up while you type, and **ZenWave: Open Preview** (`Ctrl+Shift+V`) shows the model as a document with diagrams. Each plugin in the `plugins` block gets a **Run** button that generates its code, as an alternative to the commands below.
 
-The full syntax is in [ZDL Domain Language](/docs/event-driven-design/zenwave-domain-language/). A larger version of this model is the [Customer Address JPA](/docs/examples/ddd-examples/customer-address-jpa/) example.
+The full syntax is in [ZDL Domain Language](/docs/event-driven-design/zenwave-domain-language/). A larger version of this model is the [Transactional Outbox (JPA)](/docs/examples/ddd-examples/transactional-outbox-modulith-jpa/) example.
 
 ## Generate
 
@@ -239,8 +239,8 @@ If you started from a ZenWave archetype, skip this step. Both generators are alr
 Otherwise, add `openapi-generator-maven-plugin` to generate Spring MVC interfaces and DTOs from `openapi.yml`. Its packages must match `openApiApiPackage` and `openApiModelPackage` in your ZDL:
 
 <RemoteCode
-  title="openapi-generator-maven-plugin in pom.xml" language="xml" visibleRange="383,419" collapsed={true}
-  url="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/customer-address-jpa/pom.xml" />
+  title="openapi-generator-maven-plugin in pom.xml" language="xml" visibleRange="384,420" collapsed={true}
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/pom.xml" />
 
 Then add `zenwave-sdk-maven-plugin` with the `AsyncAPIGenerator` to generate event producers and DTOs from `asyncapi.yml`. Follow [AsyncAPI Generator: Maven Usage](/zenwave-sdk/plugins/asyncapi-generator/#maven-usage). For Gradle, see [Maven & Gradle Support](/zenwave-sdk/zenwave-sdk-maven-plugin/).
 

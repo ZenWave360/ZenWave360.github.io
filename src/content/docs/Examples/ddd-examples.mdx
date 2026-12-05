@@ -22,15 +22,17 @@ This example shows how to use [ZenWave Domain Language](/docs/event-driven-desig
 
 [Order Fulfillment (Kotlin)](/docs/examples/ddd-examples/order-fullillment-kotlin/)
 
-## Customer Master Data Service (JPA)
+## Transactional Outbox with Spring Modulith (JPA)
 
-This example shows how to build a CRUD application using API-First principles, with both OpenAPI and AsyncAPI, and DDD entities and services with JPA persistence and externalized domain events.
+This example shows how to build a CRUD application using API-First principles, with both OpenAPI and AsyncAPI, and DDD entities and services with JPA persistence. Domain events are published to Kafka through a transactional outbox with Spring Modulith events.
 
-<a href="/docs/examples/ddd-examples/customer-address-jpa/">
-<Image title="Customer Master Data Service (JPA)" src="/page-assets/docs/Examples/examples/images/customer-address-jpa.excalidraw.svg.png"  />
+<a href="/docs/examples/ddd-examples/transactional-outbox-modulith-jpa/">
+<Image title="Transactional Outbox with Spring Modulith (JPA)" src="/page-assets/docs/Examples/examples/images/customer-address-jpa.excalidraw.svg.png"  />
 </a>
 
-[Customer Master Data Service (JPA)](/docs/examples/ddd-examples/customer-address-jpa/)
+[Transactional Outbox with Spring Modulith (JPA)](/docs/examples/ddd-examples/transactional-outbox-modulith-jpa/)
+
+{/* TODO(ivan): the card image is still `customer-address-jpa.excalidraw.svg.png`; check it still fits the outbox example, redraw/rename if not. The Kustomer section below still calls itself "a Kotlin version of the Customer Master Data Service example". */}
 
 
 ## Kustomer Master Data Service (Kotlin + JPA) (Kotlin)
@@ -38,7 +40,7 @@ This example shows how to build a CRUD application using API-First principles, w
 This is a Kotlin version of the Customer Master Data Service example.
 
 <a href="/docs/examples/ddd-examples/kustomer-address-jpa/">
-<Image title="Customer Master Data Service (JPA)" src="/page-assets/docs/Examples/examples/images/kustomer-address-jpa.excalidraw.svg"  />
+<Image title="Transactional Outbox with Spring Modulith (JPA)" src="/page-assets/docs/Examples/examples/images/kustomer-address-jpa.excalidraw.svg"  />
 </a>
 
 [Kustomer Master Data Service (Kotlin + JPA) (Kotlin)](/docs/examples/ddd-examples/kustomer-address-jpa/)

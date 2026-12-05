@@ -110,7 +110,7 @@ A cart has lines. ZDL gives you two ways to model them with JPA, and the choice 
   outputUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/src/main/java/io/example/asyncapi/shoppingcart/domain/ShoppingCart.java"
 />
 
-**Option 2: a `@OneToMany` relationship to an item entity.** The lines are entities with their own table, id and version, linked to the root with a `relationship`. The [Transactional Outbox example](https://github.com/ZenWave360/zenwave-playground/tree/v20261205/examples/transactional-outbox-modulith-jpa) has both options in one aggregate: `addresses` as `@json`, `paymentMethods` as `@OneToMany`:
+**Option 2: a `@OneToMany` relationship to an item entity.** The lines are entities with their own table, id and version, linked to the root with a `relationship`. The [Transactional Outbox example](/docs/examples/ddd-examples/transactional-outbox-modulith-jpa/) has both options in one aggregate: `addresses` as `@json`, `paymentMethods` as `@OneToMany`:
 
 <CodeGeneration
   sourceTitle="transactional-outbox-modulith-jpa/zenwave-model.zdl" sourceLanguage="zdl" sourceVisibleRange="23,45" sourceCollapsed={false}

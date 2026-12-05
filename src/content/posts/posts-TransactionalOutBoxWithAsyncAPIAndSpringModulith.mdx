@@ -42,7 +42,8 @@ In this post, we’ll explore how we can implement a Transactional Outbox Patter
 
 Because working software is worth more than a thousand words, we’ll use a fully functional playground project that you can explore and test yourself.
 
-We'll use the following project as our playground: [transactional-outbox-modulith-jpa](https://github.com/ZenWave360/zenwave-playground/tree/main/examples/transactional-outbox-modulith-jpa).
+We'll use the following project as our playground: [transactional-outbox-modulith-jpa](https://github.com/ZenWave360/zenwave-playground/tree/v20261205/examples/transactional-outbox-modulith-jpa).
+The [Transactional Outbox with Spring Modulith (JPA)](/docs/examples/ddd-examples/transactional-outbox-modulith-jpa/) example page walks through how it was modeled and generated.
 
 This project provides a simple API for managing customer details, including REST endpoints for CRUD operations. These operations publish event notifications to a Kafka topic, using Avro as the payload format.
 
@@ -50,7 +51,7 @@ Key components of the project include:
 
 - **OpenAPI definition file**: [openapi.yml](https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/src/main/resources/public/apis/openapi.yml)
 - **AsyncAPI definition file**: [asyncapi.yml](https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/src/main/resources/public/apis/asyncapi.yml)
-- **Avro schemas for events**: [Avro schemas](https://github.com/ZenWave360/zenwave-playground/tree/main/examples/transactional-outbox-modulith-jpa/src/main/resources/public/apis/avro)
+- **Avro schemas for events**: [Avro schemas](https://github.com/ZenWave360/zenwave-playground/tree/v20261205/examples/transactional-outbox-modulith-jpa/src/main/resources/public/apis/avro)
 
 
 ## Distributed Transactions Problem and The Outbox Pattern
