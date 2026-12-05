@@ -57,3 +57,18 @@ Carousel fallback (from the spec): a slide with only one theme shows that theme'
 - **ZDL preview class/state diagrams in dark.** Light boxes on a dark page are deliberate (`model-preview.md`, Mermaid themed for both, class and state diagrams keep their own light look). OK for the carousel?
 - **Hero.** Light navigator shot (#1) as the hero in both themes until a dark one exists?
 - **Drop slides 5 and 11?** They are editor-only crops and add little next to #3 and #7.
+
+## P2 result
+
+Converted with sharp (webp q82, max 1600 wide) into `public/page-assets/zenwave-platform/`. Only the hero was cropped (status bar removed); the rest are uncropped.
+
+| Slide | Light | Dark |
+|---|---|---|
+| Hero (outside carousel, both themes) | `architecture-navigator-light.webp` | – (light used) |
+| ZDL aggregate + state machine | `zdl-aggregate-light.webp` (editor only) | `zdl-aggregate-dark.webp` |
+| ZFL + EventFlow | `zfl-eventflow-light.webp` | `zfl-eventflow-dark.webp` (light canvas) |
+| EventFlow lanes | `eventflow-lanes-light.webp` | – (light used) |
+| EventFlow systems view | `eventflow-systems-light.webp` | `eventflow-systems-dark.webp` |
+| ZFL sequence diagrams | `zfl-sequence-diagrams-light.webp` | `zfl-sequence-diagrams-dark.webp` |
+
+Dropped: #5 (ZDL APIs/events), #11 (ZFL code). All **needed** rows remain needed.
