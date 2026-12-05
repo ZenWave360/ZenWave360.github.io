@@ -23,9 +23,98 @@ Each bounded context has two repositories:
 | Fulfillment Shipping | [fulfillment-shipping-api](https://github.com/arcadia-editions/fulfillment-shipping-api) | [fulfillment-shipping-service-java](https://github.com/arcadia-editions/fulfillment-shipping-service-java) | 8104 |
 | Notifications Consumer | [notifications-consumer-api](https://github.com/arcadia-editions/notifications-consumer-api) | [notifications-consumer-service-java](https://github.com/arcadia-editions/notifications-consumer-service-java) | 8105 |
 
+## Services
+
+Every service has its own REST API; the customer enters the flow through Orders Checkout. Most steps travel as Avro events on Kafka. Three steps call another service over HTTP and wait for the answer. The arrows come from `@asyncapi` and `@calls` in the models.
+
+```plantuml alt="Arcadia Editions microservices: services, aggregates and how they talk"
+@startuml
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam defaultFontName sans-serif
+skinparam rectangle {
+  BackgroundColor #F9FAFB
+  BorderColor #1F2937
+}
+skinparam ArrowColor #4B5563
+left to right direction
+
+actor Customer
+rectangle "**orders-checkout-service-java** :8101" as OC {
+  rectangle "Orders Checkout\n--\nOrder" as OCbc #E0F2FE
+}
+rectangle "**catalog-inventory-service-java** :8102" as CI {
+  rectangle "Catalog Inventory\n--\nStockReservation\nInventoryPosition" as CIbc #E0F2FE
+}
+rectangle "**payments-processing-service-java** :8103" as PP {
+  rectangle "Payments Processing\n--\nPayment" as PPbc #E0F2FE
+}
+rectangle "**fulfillment-shipping-service-java** :8104" as FS {
+  rectangle "Fulfillment Shipping\n--\nFulfillment" as FSbc #E0F2FE
+}
+rectangle "**notifications-consumer-service-java** :8105" as NC {
+  rectangle "Notifications Consumer\n--\nNotification" as NCbc #E0F2FE
+}
+
+Customer --> OC : REST API /orders
+OC --> CI : HTTP: reserveStock,\nconfirmStockReservation
+CI --> PP : HTTP: getPaymentStatus
+OC ..> PP : OrderCreated,\nOrderConfirmationRejected
+PP ..> OC : PaymentAuthorized
+CI ..> OC : StockReleased
+PP ..> CI : PaymentDeclined, PaymentRetryExhausted,\nPaymentVoided, PaymentVoidFailed
+OC ..> FS : OrderConfirmed,\nOrderCancelled
+PP ..> FS : PaymentCaptured
+FS ..> PP : FulfillmentScheduled,\nFulfillmentFailed
+PP ..> NC : PaymentCaptured
+OC ..> NC : StockUnavailable,\nOrderCancelled
+
+legend right
+  solid arrow: synchronous HTTP call (@calls)
+  dotted arrow: Kafka event, Avro (@asyncapi)
+endlegend
+@enduml
+```
+
 This page walks through Orders Checkout. The other four follow the same structure.
 
 ## Domain models
+
+### The aggregate
+
+The `Order` aggregate of Orders Checkout, with its lifecycle. It is the same aggregate as in the moduliths:
+
+<RemoteCode
+  summary="orders-checkout-api/domain-model.zdl: Order aggregate"
+  language="zdl" collapsed={false} visibleRange="55,84"
+  url="https://github.com/arcadia-editions/orders-checkout-api/blob/website-docs/2026-12/domain-model.zdl" />
+
+### Its `rules` and `@invariant`
+
+At this tag, the microservice ZDLs carry the structure and the contracts, but not the `rules` blocks. The `rules` and `@invariant`s of `Order` live in the [modulith model](/docs/examples/eda-examples/arcadia-modulith-java/#its-rules-and-invariant-the-last-mile-spec), and the rules of the whole flow in [place-order-flow.zfl](/docs/examples/eda-examples/#flow-rules-and-invariant). The same natural-language rules are the spec for the behavior in both architectures:
+
+<RemoteCode
+  summary="arcadia-editions-modulith-api/orders-checkout-domain-model.zdl: rules (Order)"
+  language="zdl" collapsed={false} visibleRange="56,65"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl" />
+
+{/* TODO(ivan): add rules blocks to the microservice ZDLs (or confirm the modulith rules are the reference) and show them here. */}
+
+### Service and APIs
+
+What changes from the modulith is how contexts talk to each other. In the modulith a command listens to another module with `@listener`. Here it subscribes to a channel of another service's AsyncAPI with `@asyncapi`, and the other services are declared as `asyncapi client`s:
+
+<RemoteCode
+  summary="orders-checkout-api/domain-model.zdl: service"
+  language="zdl" collapsed={false} visibleRange="123,148"
+  url="https://github.com/arcadia-editions/orders-checkout-api/blob/website-docs/2026-12/domain-model.zdl" />
+
+<RemoteCode
+  summary="orders-checkout-api/domain-model.zdl: apis"
+  language="zdl" collapsed={true} visibleRange="49,53"
+  url="https://github.com/arcadia-editions/orders-checkout-api/blob/website-docs/2026-12/domain-model.zdl" />
+
+### All the models
 
 <RemoteCode
   summary="orders-checkout-api/domain-model.zdl"
@@ -51,22 +140,6 @@ This page walks through Orders Checkout. The other four follow the same structur
   summary="notifications-consumer-api/domain-model.zdl"
   language="zdl" collapsed={true}
   url="https://github.com/arcadia-editions/notifications-consumer-api/blob/website-docs/2026-12/domain-model.zdl" />
-
-The model is the same as in the modulith. What changes is how contexts talk to each other. In the modulith a command listens to another module with `@listener`. Here it subscribes to a channel of another service's AsyncAPI with `@asyncapi`, and the other services are declared as `asyncapi client`s:
-
-<RemoteCode
-  summary="orders-checkout-api/domain-model.zdl: apis"
-  language="zdl" collapsed={false} visibleRange="49,53"
-  url="https://github.com/arcadia-editions/orders-checkout-api/blob/website-docs/2026-12/domain-model.zdl" />
-
-<RemoteCode
-  summary="orders-checkout-api/domain-model.zdl: service"
-  language="zdl" collapsed={false} visibleRange="123,148"
-  url="https://github.com/arcadia-editions/orders-checkout-api/blob/website-docs/2026-12/domain-model.zdl" />
-
-### `rules` and `@invariant`
-
-At this tag, the `rules` and `@invariant`s live in the shared [place-order-flow.zfl](/docs/examples/eda-examples/#the-place-order-flow-zfl) and in the [modulith models](/docs/examples/eda-examples/arcadia-modulith-java/#rules-and-invariant-the-last-mile-spec). The microservice ZDLs carry the structure and the contracts. The same natural-language rules are the spec for the behavior in both architectures.
 
 ## Contracts generated from the model
 

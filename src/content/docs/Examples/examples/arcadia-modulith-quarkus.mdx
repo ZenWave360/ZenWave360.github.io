@@ -19,13 +19,90 @@ There is no AsyncAPI and no Kafka. Modules talk through in-process CDI events (`
 
 Source code: [arcadia-editions-modulith-service-quarkus](https://github.com/arcadia-editions/arcadia-editions-modulith-service-quarkus/tree/website-docs/2026-12). Models: [arcadia-editions-modulith-api](https://github.com/arcadia-editions/arcadia-editions-modulith-api/tree/website-docs/2026-12).
 
+## Modules
+
+One module per bounded context. Only `orders.checkout` exposes an API to the outside (REST, generated from OpenAPI as JAX-RS resources). The other modules react to CDI events fired in-process, and three steps call another module directly (`startOrderCheckout`, `confirmOrder` and `expireReservation`). `catalog.products` is not part of the place-order flow. The arrows come from `@listener` and `@calls` in the models.
+
+```plantuml alt="Arcadia Editions modulith: modules, bounded contexts and how they talk"
+@startuml
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam defaultFontName sans-serif
+skinparam rectangle {
+  BackgroundColor #F9FAFB
+  BorderColor #1F2937
+}
+skinparam ArrowColor #4B5563
+left to right direction
+
+actor Customer
+rectangle "arcadia-editions-modulith-service-quarkus" as app #FFFFFF {
+  rectangle "module **orders.checkout**" as OC {
+    rectangle "Orders Checkout\n--\nOrder" as OCbc #E0F2FE
+  }
+  rectangle "module **catalog.inventory**" as CI {
+    rectangle "Catalog Inventory\n--\nStockReservation\nInventoryPosition" as CIbc #E0F2FE
+  }
+  rectangle "module **payments.processing**" as PP {
+    rectangle "Payments Processing\n--\nPayment" as PPbc #E0F2FE
+  }
+  rectangle "module **fulfillment.shipping**" as FS {
+    rectangle "Fulfillment Shipping\n--\nFulfillment" as FSbc #E0F2FE
+  }
+  rectangle "module **notifications.consumer**" as NC {
+    rectangle "Notifications Consumer\n--\nNotification" as NCbc #E0F2FE
+  }
+  rectangle "module **catalog.products**" as CP {
+    rectangle "Catalog Products\n--\nProduct" as CPbc #E0F2FE
+  }
+}
+
+Customer --> OC : REST API /orders
+OC --> CI : call: reserveStock,\nconfirmStockReservation
+CI --> PP : call: getPaymentStatus
+OC ..> PP : OrderCreated,\nOrderConfirmationRejected
+PP ..> OC : PaymentAuthorized
+CI ..> OC : StockReleased
+PP ..> CI : PaymentDeclined, PaymentRetryExhausted,\nPaymentVoided, PaymentVoidFailed
+OC ..> FS : OrderConfirmed,\nOrderCancelled
+PP ..> FS : PaymentCaptured
+FS ..> PP : FulfillmentScheduled,\nFulfillmentFailed
+PP ..> NC : PaymentCaptured
+OC ..> NC : StockUnavailable,\nOrderCancelled
+
+legend right
+  solid arrow: direct in-process call (@calls)
+  dotted arrow: in-process CDI event (@listener)
+endlegend
+@enduml
+```
+
+
 ## Domain models
 
-The models are shared with the Spring moduliths: see the [Java page](/docs/examples/eda-examples/arcadia-modulith-java/#domain-models). The `rules` and `@invariant`s are framework-agnostic: the same natural-language spec drives the last mile in Spring Boot and in Quarkus.
+The models are shared with the Spring moduliths: see the [Java page](/docs/examples/eda-examples/arcadia-modulith-java/#all-the-models).
+
+### The aggregate
+
+Start with the data. This is the `Order` aggregate of Orders Checkout, with its lifecycle:
+
+<RemoteCode
+  summary="orders-checkout-domain-model.zdl: Order aggregate"
+  language="zdl" collapsed={false} visibleRange="25,54"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl" />
+
+### Its `rules` and `@invariant`
+
+The `rules` and `@invariant`s are framework-agnostic: the same natural-language spec drives the last mile in Spring Boot and in Quarkus. These are the rules of `Order`, then the service and its rules:
+
+<RemoteCode
+  summary="orders-checkout-domain-model.zdl: rules (Order)"
+  language="zdl" collapsed={false} visibleRange="56,65"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl" />
 
 <RemoteCode
   summary="orders-checkout-domain-model.zdl: service and rules"
-  language="zdl" collapsed={false} visibleRange="104,138"
+  language="zdl" collapsed={true} visibleRange="104,138"
   url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl" />
 
 ## ZenWave scripts

@@ -24,9 +24,109 @@ Source code: [arcadia-editions-modulith-service-java](https://github.com/arcadia
 | DDD / Architecture | jMolecules + ArchUnit |
 | Code generation | ZenWave SDK 2.8.x, openapi-generator-maven-plugin |
 
+## Modules
+
+One module per bounded context. Only `orders.checkout` exposes an API to the outside (REST, generated from OpenAPI). The other modules react to events published in-process, and three steps call another module directly (`startOrderCheckout`, `confirmOrder` and `expireReservation`). `catalog.products` is not part of the place-order flow. The arrows come from `@listener` and `@calls` in the models.
+
+```plantuml alt="Arcadia Editions modulith: modules, bounded contexts and how they talk"
+@startuml
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam defaultFontName sans-serif
+skinparam rectangle {
+  BackgroundColor #F9FAFB
+  BorderColor #1F2937
+}
+skinparam ArrowColor #4B5563
+left to right direction
+
+actor Customer
+rectangle "arcadia-editions-modulith-service-java" as app #FFFFFF {
+  rectangle "module **orders.checkout**" as OC {
+    rectangle "Orders Checkout\n--\nOrder" as OCbc #E0F2FE
+  }
+  rectangle "module **catalog.inventory**" as CI {
+    rectangle "Catalog Inventory\n--\nStockReservation\nInventoryPosition" as CIbc #E0F2FE
+  }
+  rectangle "module **payments.processing**" as PP {
+    rectangle "Payments Processing\n--\nPayment" as PPbc #E0F2FE
+  }
+  rectangle "module **fulfillment.shipping**" as FS {
+    rectangle "Fulfillment Shipping\n--\nFulfillment" as FSbc #E0F2FE
+  }
+  rectangle "module **notifications.consumer**" as NC {
+    rectangle "Notifications Consumer\n--\nNotification" as NCbc #E0F2FE
+  }
+  rectangle "module **catalog.products**" as CP {
+    rectangle "Catalog Products\n--\nProduct" as CPbc #E0F2FE
+  }
+}
+
+Customer --> OC : REST API /orders
+OC --> CI : call: reserveStock,\nconfirmStockReservation
+CI --> PP : call: getPaymentStatus
+OC ..> PP : OrderCreated,\nOrderConfirmationRejected
+PP ..> OC : PaymentAuthorized
+CI ..> OC : StockReleased
+PP ..> CI : PaymentDeclined, PaymentRetryExhausted,\nPaymentVoided, PaymentVoidFailed
+OC ..> FS : OrderConfirmed,\nOrderCancelled
+PP ..> FS : PaymentCaptured
+FS ..> PP : FulfillmentScheduled,\nFulfillmentFailed
+PP ..> NC : PaymentCaptured
+OC ..> NC : StockUnavailable,\nOrderCancelled
+
+legend right
+  solid arrow: direct in-process call (@calls)
+  dotted arrow: in-process event (@listener)
+endlegend
+@enduml
+```
+
+
 ## Domain models
 
 The models are not in the service repository. They live in `arcadia-editions-modulith-api`, one ZDL per bounded context, and are released as a Maven artifact (`service-all`) that `zenwave-scripts.zw` imports.
+
+### The aggregate
+
+Start with the data. This is the `Order` aggregate of Orders Checkout, with its lifecycle:
+
+<RemoteCode
+  summary="orders-checkout-domain-model.zdl: Order aggregate"
+  language="zdl" collapsed={false} visibleRange="25,54"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl" />
+
+### Its `rules` and `@invariant`: the last-mile spec
+
+Structure is what the generator can build: entities, commands, events, state transitions, listeners. Behavior is the last mile. ZDL captures it in `rules` blocks, written in natural language. An `@invariant` must always hold for the aggregate. A plain rule is a policy of the service. These sentences are the spec a coding agent implements and tests against. These are the rules of `Order`:
+
+<RemoteCode
+  summary="orders-checkout-domain-model.zdl: rules (Order)"
+  language="zdl" collapsed={false} visibleRange="56,65"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl" />
+
+Service-level rules describe how the commands collaborate with other modules:
+
+<RemoteCode
+  summary="orders-checkout-domain-model.zdl: service and rules"
+  language="zdl" collapsed={false} visibleRange="104,138"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl" />
+
+The same pattern in Catalog Inventory, aggregate first and then its rules:
+
+<RemoteCode
+  summary="catalog-inventory-domain-model.zdl: StockReservation aggregate and rules"
+  language="zdl" collapsed={true} visibleRange="23,49"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/catalog-inventory-domain-model.zdl" />
+
+<RemoteCode
+  summary="catalog-inventory-domain-model.zdl: service rules"
+  language="zdl" collapsed={true} visibleRange="178,185"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/catalog-inventory-domain-model.zdl" />
+
+The rules of the whole flow, across contexts, are in [`place-order-flow.zfl`](/docs/examples/eda-examples/#flow-rules-and-invariant).
+
+### All the models
 
 <RemoteCode
   summary="orders-checkout-domain-model.zdl"
@@ -58,35 +158,12 @@ The models are not in the service repository. They live in `arcadia-editions-mod
   language="zdl" collapsed={true}
   url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/catalog-products-domain-model.zdl" />
 
-Each module sets its own `moduleBasePackage` and `layout`. This modulith mixes layouts on purpose: Orders Checkout is `CleanHexagonalProjectLayout`, Payments Processing is `HexagonalProjectLayout`, Catalog Inventory and Notifications are `LayeredProjectLayout`, Catalog Products and Fulfillment Shipping are `SimpleDomainProjectLayout`. Bounded contexts reference each other's models as `zdl client`s:
+Each model's `config` sets the module's `moduleBasePackage` and `layout` (this modulith mixes layouts on purpose), and its `apis` block declares the other modules it talks to as `zdl client`s:
 
 <RemoteCode
   summary="orders-checkout-domain-model.zdl: config and apis"
-  language="zdl" collapsed={false} visibleRange="1,23"
+  language="zdl" collapsed={true} visibleRange="1,23"
   url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl" />
-
-### `rules` and `@invariant`: the last-mile spec
-
-Structure is what the generator can build: entities, commands, events, state transitions, listeners. Behavior is the last mile. ZDL captures it in `rules` blocks, written in natural language. An `@invariant` must always hold for the aggregate. A plain rule is a policy of the service. These sentences are the spec a coding agent implements and tests against.
-
-<RemoteCode
-  summary="orders-checkout-domain-model.zdl: rules (Order)"
-  language="zdl" collapsed={false} visibleRange="56,65"
-  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl" />
-
-Service-level rules describe how the commands collaborate with other contexts:
-
-<RemoteCode
-  summary="orders-checkout-domain-model.zdl: service and rules"
-  language="zdl" collapsed={false} visibleRange="104,138"
-  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl" />
-
-<RemoteCode
-  summary="catalog-inventory-domain-model.zdl: rules"
-  language="zdl" collapsed={true} visibleRange="178,185"
-  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/catalog-inventory-domain-model.zdl" />
-
-The rules of the whole flow, across contexts, are in [`place-order-flow.zfl`](/docs/examples/eda-examples/#the-place-order-flow-zfl).
 
 ## ZenWave scripts
 
