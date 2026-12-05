@@ -92,14 +92,21 @@ The `Order` aggregate of Orders Checkout, with its lifecycle. It is the same agg
 
 ### Its `rules` and `@invariant`
 
-At this tag, the microservice ZDLs carry the structure and the contracts, but not the `rules` blocks. The `rules` and `@invariant`s of `Order` live in the [modulith model](/docs/examples/eda-examples/arcadia-modulith-java/#its-rules-and-invariant-the-last-mile-spec), and the rules of the whole flow in [place-order-flow.zfl](/docs/examples/eda-examples/#flow-rules-and-invariant). The same natural-language rules are the spec for the behavior in both architectures:
+Each microservice ZDL carries the same `rules` and `@invariant`s as its bounded context in the [modulith model](/docs/examples/eda-examples/arcadia-modulith-java/#its-rules-and-invariant-the-last-mile-spec). The rules of the whole flow are in [place-order-flow.zfl](/docs/examples/eda-examples/#flow-rules-and-invariant). The same natural-language rules are the spec for the behavior in both architectures:
 
 <RemoteCode
-  summary="arcadia-editions-modulith-api/orders-checkout-domain-model.zdl: rules (Order)"
-  language="zdl" collapsed={false} visibleRange="56,65"
-  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl" />
+  summary="orders-checkout-api/domain-model.zdl: rules (Order)"
+  language="zdl" collapsed={false} visibleRange="86,95"
+  url="https://github.com/arcadia-editions/orders-checkout-api/blob/website-docs/2026-12/domain-model.zdl" />
 
-{/* TODO(ivan): add rules blocks to the microservice ZDLs (or confirm the modulith rules are the reference) and show them here. */}
+The service-level rules, which span the `Order` and the calls to Catalog Inventory:
+
+<RemoteCode
+  summary="orders-checkout-api/domain-model.zdl: rules"
+  language="zdl" collapsed={true} visibleRange="161,168"
+  url="https://github.com/arcadia-editions/orders-checkout-api/blob/website-docs/2026-12/domain-model.zdl" />
+
+The only modulith rule not ported is `limitedEdition` in Catalog Inventory. It needs `Product.editionSize`, which the microservice does not hold.
 
 ### Service and APIs
 
@@ -107,7 +114,7 @@ What changes from the modulith is how contexts talk to each other. In the moduli
 
 <RemoteCode
   summary="orders-checkout-api/domain-model.zdl: service"
-  language="zdl" collapsed={false} visibleRange="123,148"
+  language="zdl" collapsed={false} visibleRange="134,159"
   url="https://github.com/arcadia-editions/orders-checkout-api/blob/website-docs/2026-12/domain-model.zdl" />
 
 <RemoteCode
@@ -153,7 +160,7 @@ The API repository runs `ZDLToAsyncAPIPlugin`, `ZDLToAsyncAPIClientPlugin` and `
 
 <CodeGeneration
   text1="An event annotated with @asyncapi:"
-  sourceTitle="orders-checkout-api/domain-model.zdl" sourceLanguage="zdl" sourceVisibleRange="150,160" sourceCollapsed={false}
+  sourceTitle="orders-checkout-api/domain-model.zdl" sourceLanguage="zdl" sourceVisibleRange="170,180" sourceCollapsed={false}
   sourceUrl="https://github.com/arcadia-editions/orders-checkout-api/blob/website-docs/2026-12/domain-model.zdl"
   text2="becomes a channel bound to a Kafka topic, with an Avro payload, in asyncapi.yml:"
   outputTitle="orders-checkout-api/asyncapi.yml" outputLanguage="yaml" outputVisibleRange="22,31" outputCollapsed={false}
