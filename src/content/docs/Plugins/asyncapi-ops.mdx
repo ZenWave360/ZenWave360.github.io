@@ -448,7 +448,7 @@ x-error-topics:
 
 A Kafka Streams application creates its own internal topics — changelog, repartition and join-window store topics — at startup with its own `AdminClient`, independently of the broker's `auto.create.topics.enable`. `x-kafka-streams-applications` authorizes that, scoped to a namespace the application owns exclusively, without modelling each internal topic as a channel.
 
-> Design and background notes, including the rationale for each modelling decision and what is deliberately *not* modelled: [docs/x-kafka-streams.md](docs/x-kafka-streams.md).
+> Design and background notes, including the rationale for each modelling decision and what is deliberately *not* modelled: [docs/x-kafka-streams.md](https://github.com/ZenWave360/zenwave-sdk/blob/develop/plugins/asyncapi-ops/docs/x-kafka-streams.md).
 
 The extension is declared at the **document root**, alongside `channels` and `operations`, because `application.id` belongs to the whole topology rather than to a single `send`/`receive` edge.
 

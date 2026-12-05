@@ -4,6 +4,20 @@ import { fileURLToPath } from 'node:url';
 
 const PLUGINS_DIR = 'src/content/docs/Plugins';
 const GITHUB_BASE_URL = 'https://raw.githubusercontent.com/ZenWave360/zenwave-sdk/develop';
+const GITHUB_BLOB_URL = 'https://github.com/ZenWave360/zenwave-sdk/blob/develop';
+
+// Relative links in a README are relative to its folder in the SDK repo: point README links of synced
+// plugins to their site page, everything else to GitHub.
+export function rewriteRelativeLinks(content, slug, siteSlugs) {
+  const readmeDir = slug.replace(/^\/zenwave-sdk/, '');
+  return content.replace(/(\]\()([^)\s]+)(\))/g, (match, open, href, close) => {
+    if (/^([a-z][a-z0-9+.-]*:|\/|#)/i.test(href)) return match;
+    const resolved = new URL(href, `https://repo${readmeDir}`);
+    const page = `/zenwave-sdk${resolved.pathname.replace(/README\.md$/, '')}`;
+    if (resolved.pathname.endsWith('/README.md') && siteSlugs.has(page)) return `${open}${page}${resolved.hash}${close}`;
+    return `${open}${GITHUB_BLOB_URL}${resolved.pathname}${resolved.hash}${close}`;
+  });
+}
 
 function sanitizeForMdx(content) {
   // Preserve fenced blocks and inline code before escaping MDX-like syntax in prose.
@@ -64,7 +78,7 @@ function getRemoteReadmeUrl(slug) {
   return `${GITHUB_BASE_URL}${pathMatch[1]}README.md`;
 }
 
-async function syncSinglePlugin(filePath, { dryRun = false } = {}) {
+async function syncSinglePlugin(filePath, { dryRun = false, siteSlugs = new Set() } = {}) {
   const content = await readFile(filePath, 'utf8');
   const { frontmatter, slug } = extractFrontmatter(content, filePath);
   const githubUrl = getRemoteReadmeUrl(slug);
@@ -76,7 +90,7 @@ async function syncSinglePlugin(filePath, { dryRun = false } = {}) {
     throw new Error(`GitHub fetch failed for ${githubUrl}: ${response.status} ${response.statusText}`);
   }
 
-  const githubContent = sanitizeForMdx(await response.text());
+  const githubContent = rewriteRelativeLinks(sanitizeForMdx(await response.text()), slug, siteSlugs);
   const nextContent = `---\n${frontmatter}\n---\n\n${githubContent}`;
 
   if (dryRun) {
@@ -92,10 +106,12 @@ export async function syncPluginDocs({ dryRun = false } = {}) {
   console.log('Syncing plugin documentation...');
   const pluginFiles = await getPluginFiles();
   let failed = 0;
+  const siteSlugs = new Set();
+  for (const filePath of pluginFiles) siteSlugs.add(extractFrontmatter(await readFile(filePath, 'utf8'), filePath).slug);
 
   for (const filePath of pluginFiles) {
     try {
-      await syncSinglePlugin(filePath, { dryRun });
+      await syncSinglePlugin(filePath, { dryRun, siteSlugs });
     } catch (error) {
       failed += 1;
       console.error(`Failed to sync ${filePath}: ${error.message}`);
