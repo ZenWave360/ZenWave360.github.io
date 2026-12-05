@@ -1,28 +1,28 @@
-// Shared by RemoteCode.astro and scripts/cache-remote-code.mjs: keep cache keys identical.
+// Shared by RemoteCode.astro, plain-markdown.ts and scripts/cache-remote-code.mjs.
 
-// Tags, mapped to refs/tags. Refs that contain a slash are ambiguous in GitHub blob URLs, so they are listed here.
-// Single-segment tags with no branch of the same name are listed too (v20260120 is also a branch: refs/heads).
-const TAG_REFS = [/^(website-docs\/[^/]+)\/(.+)$/, /^(v20261205)\/(.+)$/];
+const BLOB = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/;
 
-/** github.com blob URL -> raw.githubusercontent.com URL (the cache key prefix). */
-export function transformGitHubUrl(inputUrl) {
-  if (!inputUrl) return inputUrl;
-  const match = inputUrl.match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/);
-  if (!match) return inputUrl;
-  const [, user, repo, refAndPath] = match;
-  for (const pattern of TAG_REFS) {
-    const tag = refAndPath.match(pattern);
-    if (tag) return `https://raw.githubusercontent.com/${user}/${repo}/refs/tags/${tag[1]}/${tag[2]}`;
-  }
-  // single-segment ref: unchanged mapping, existing cache keys use it
-  const slash = refAndPath.indexOf('/');
-  if (slash < 0) return inputUrl;
-  const branch = refAndPath.slice(0, slash);
-  const filePath = refAndPath.slice(slash + 1);
-  return `https://raw.githubusercontent.com/${user}/${repo}/refs/heads/${branch}/${filePath}`;
+/** Strips the #fragment and ?query of a URL. */
+function stripFragment(url) {
+  return url.replace(/[?#].*$/, '');
 }
 
-/** Cache key used by RemoteCode and the sync script. */
+/**
+ * github.com blob URL -> raw.githubusercontent.com URL, used only to fetch.
+ * raw.githubusercontent.com/<o>/<r>/<ref>/<path> resolves branches, tags and refs with slashes.
+ */
+export function transformGitHubUrl(inputUrl) {
+  if (!inputUrl) return inputUrl;
+  const match = stripFragment(inputUrl).match(BLOB);
+  if (!match) return inputUrl;
+  const [, user, repo, refAndPath] = match;
+  return `https://raw.githubusercontent.com/${user}/${repo}/${refAndPath}`;
+}
+
+/**
+ * Cache key used by RemoteCode, plain-markdown and the sync script.
+ * Keyed by the source URL (no fragment) + visibleRange, independent of the fetch URL.
+ */
 export function remoteCodeCacheKey(url, visibleRange) {
-  return `${transformGitHubUrl(url) || ''}:${visibleRange || 'full'}`;
+  return `${url ? stripFragment(url) : ''}:${visibleRange || 'full'}`;
 }

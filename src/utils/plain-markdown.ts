@@ -17,7 +17,7 @@ import remarkDirective from 'remark-directive';
 import remarkStringify from 'remark-stringify';
 import type { Root, RootContent, Code } from 'mdast';
 // @ts-ignore: shared .mjs helper, same cache keys as RemoteCode.astro
-import { transformGitHubUrl } from './remote-code-url.mjs';
+import { remoteCodeCacheKey as sharedCacheKey, transformGitHubUrl } from './remote-code-url.mjs';
 
 export interface RemoteCodeCacheEntry {
   content: string;
@@ -78,7 +78,7 @@ export function githubRawUrl(url: string): string {
 }
 
 export function remoteCodeCacheKey(url: string, visibleRange?: string): string {
-  return `${githubRawUrl(url)}:${visibleRange || 'full'}`;
+  return sharedCacheKey(url, visibleRange);
 }
 
 function parseRange(visibleRange?: string): [number, number] | undefined {
