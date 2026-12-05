@@ -1,17 +1,18 @@
 #!/usr/bin/env node
-// Checks generated plain Markdown twins (dist/plain/**/*.md) for JSX/HTML leftovers
-// outside code: any `<` or `{` outside fenced/inline code and autolinks fails.
+// Checks generated Markdown twins (dist/<slug>.md next to dist/<slug>/index.html) for
+// JSX/HTML leftovers outside code: any `<` or `{` outside fenced/inline code and autolinks fails.
 // Usage: node scripts/check-plain-markdown.mjs [distDir]
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const root = join(process.argv[2] ?? 'dist', 'plain');
+const root = process.argv[2] ?? 'dist';
 const files = [];
 const walk = (dir) => {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) walk(path);
-    else if (name.endsWith('.md')) files.push(path);
+    // only page twins, not other .md assets copied from public/
+    else if (name.endsWith('.md') && existsSync(join(dir, name.slice(0, -3), 'index.html'))) files.push(path);
   }
 };
 walk(root);
@@ -50,4 +51,5 @@ for (const file of files) {
   }
 }
 console.log(`${files.length} markdown files checked, ${failures} problem(s).`);
-process.exit(failures ? 1 : 0);
+if (!files.length) console.log('no markdown twins found (build first?)');
+process.exit(failures || !files.length ? 1 : 0);

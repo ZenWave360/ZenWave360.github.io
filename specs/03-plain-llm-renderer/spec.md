@@ -20,12 +20,16 @@ Every doc page has a clean Markdown twin rendered **from the same MDX source**, 
    - `Tabs` → `### <label>` subsections.
    - `Aside` → `> **Note:**` blockquote.
    - Unknown components → their children's text; log a build warning.
-2. Serve the output as `.md` (`/plain/<slug>.md`, with `text/markdown` content type where possible). Keep the `.txt` route, or redirect it.
+2. Serve the output as `.md` by extension: drop the page URL's trailing slash and append `.md` (`/<slug>/` → `/<slug>.md`, with `text/markdown` content type where possible).
+   - e.g. `/docs/spec-driven-development/` → `/docs/spec-driven-development.md`, `/zenwave-sdk/plugins/zdl-to-openapi/` → `/zenwave-sdk/plugins/zdl-to-openapi.md`.
+   - Route: `src/pages/[...slug].md.ts`; the static build emits real `dist/<slug>.md` files next to `dist/<slug>/index.html`.
+   - Keep the already-public legacy `/plain/<slug>.txt` route (same content). There is no `/plain/<slug>.md`.
 3. Cover all docs pages, including SDK, SDD, platform and future guides.
-4. Each HTML page gets `<link rel="alternate" type="text/markdown" href="...">` and a small "View as Markdown" link.
-5. `llms.txt` lists every page with its `.md` URL, grouped by sidebar section.
+4. Each HTML page gets `<link rel="alternate" type="text/markdown" href="/<slug>.md">` and a small "View as Markdown" link to the same URL.
+5. `llms.txt` lists every page with its `.md` URL, grouped by sidebar section. Links between docs pages inside a twin point to the other page's `.md` twin.
 
 ## Acceptance
-- `/plain/docs/examples/ddd-examples/modulith-clinical-tool-jpa.md` contains that page's ZDL from the cache and no other page's code.
-- There are no JSX leftovers (`<`, `{`) outside code fences in any generated `.md`.
+- `/docs/examples/ddd-examples/modulith-clinical-tool-jpa.md` contains that page's ZDL from the cache and no other page's code.
+- There are no JSX leftovers (`<`, `{`) outside code fences in any generated `.md` (`npm run check:plain`).
+- `/plain/<slug>.txt` still works.
 - The build passes and `llms.txt` is valid.
