@@ -800,6 +800,31 @@ apis {
 }
 ```
 
+## Lint
+
+<AgentSection name="lint">
+
+The ZenWave editor checks ZDL as you type. From the command line, for terminals, agents and CI, the `Lint` plugin of ZenWave SDK (2.8.0 or newer) checks one ZDL file per run:
+
+```shell
+jbang zw -p Lint zdlFile=<file.zdl> [format=text|json|sarif] [output=<file>] [strict=true] [root=<dir>] [linters=<Linter,...>]
+```
+
+| Option | Meaning |
+|---|---|
+| `zdlFile` | The ZDL file to check. |
+| `format` | `text` (default), `json` or `sarif`. Text lines read `file:line:column: severity ruleId message`. |
+| `output` | Write the report to this file, UTF-8, instead of stdout. |
+| `strict` | `true` fails on warnings too, not only on errors. |
+| `root` | Base directory of the file paths in the report. Defaults to the working directory. |
+| `linters` | The checks to run, in order. It replaces the default set: `ZdlProblems,ZdlReferences,ZdlCalls,ZdlListener`. |
+
+Exit codes: `0` no findings that fail, `1` errors (or warnings with `strict=true`), `2` the tool failed. Run `jbang zw -p Lint -h` for every option.
+
+The lint checks ZDL only. ZFL files are checked by the editor: see the [ZFL page](/docs/event-driven-design/zenwave-flow-language/#editor-checks).
+
+</AgentSection>
+
 ## Grammar Source
 
 For code generators, programming agents, and tools that need the exact language syntax, the canonical grammar source is available in the ZenWave DSL repository:
