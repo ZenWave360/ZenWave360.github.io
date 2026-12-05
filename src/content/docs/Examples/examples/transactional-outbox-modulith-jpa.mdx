@@ -424,6 +424,31 @@ Then you can configure ZenWave SDK Maven Plugin to generate all required DTOs an
 
 Please refer to [AsyncAPI Generator](/zenwave-sdk/plugins/asyncapi-generator/) for more details about how to configure ZenWave SDK Maven Plugin.
 
+The plugin generates `CustomerEventsProducer` and its implementation at build time, in `target/generated-sources` (not committed to git). With `transactionalOutbox modulith`, the producer does not send to Kafka directly: it publishes a `Message` through Spring's `ApplicationEventPublisher`, so Spring Modulith stores it in the outbox in the same transaction:
+
+<RemoteCode
+  title="DefaultCustomerEventsProducer.java (generated in target/generated-sources)"
+  language="java" collapsed={false}
+  content={`@Component("DefaultCustomerEventsProducer")
+public class DefaultCustomerEventsProducer implements CustomerEventsProducer {
+
+    protected final ApplicationEventPublisher applicationEventPublisher;
+
+    public String onCustomerEventBindingName = "on-customer-event-out";
+
+    public boolean onCustomerEvent(CustomerEvent payload, CustomerEventHeaders headers) {
+        log.debug("Sending message (via applicationEventPublisher) to scs binding: {}", onCustomerEventBindingName);
+        headers = headers != null ? headers : new CustomerEventHeaders();
+        processRuntimeHeaders(payload, headers, CustomerEventHeaders._runtimeheaders);
+        headers.put("spring.cloud.stream.sendto.destination", onCustomerEventBindingName);
+        Message message = MessageBuilder.createMessage(wrapNullPayload(payload), new MessageHeaders(headers));
+        applicationEventPublisher.publishEvent(message);
+        return true;
+    }
+
+    // ... onCustomerDeletedEvent, runtime headers (Kafka key, CloudEvents) ...
+}`} />
+
 Events are stored in the `event_publication` table in the same transaction as the `Customer` aggregate, and externalized to Kafka through Spring Cloud Stream by [`spring-modulith-events-scs`](https://github.com/ZenWave360/spring-modulith-events-spring-cloud-stream). The outbox itself is Spring Modulith's; this library plugs Spring Cloud Stream, with Avro payloads generated from AsyncAPI, into it. These are the dependencies:
 
 <RemoteCode
@@ -453,8 +478,6 @@ And bind the producer to the Kafka topic with Spring Cloud Stream, using native 
   url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/src/main/java/io/zenwave360/example/config/ExternalizationConfiguration.java" />
 
 For a step-by-step explanation of how these pieces fit together, read [Transactional OutBox With AsyncAPI, Spring Cloud Stream and Spring Modulith](/posts/TransactionalOutBoxWithAsyncAPIAndSpringModulith/).
-
-{/* TODO(ivan): the generated `CustomerEventsProducer` (with `transactionalOutbox modulith`) lives in `target/generated-sources` and is not in git, so no snippet shows it. Consider embedding the example diagrams (`docs/TransactionalOutBoxWithAsyncAPIAndSpringModulith-*.png`, `EventPublicationRegistry.excalidraw.svg`) here. */}
 
 ### Outbox Integration Tests
 
