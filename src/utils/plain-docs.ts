@@ -10,6 +10,7 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 import starlightConfig from 'virtual:starlight/user-config';
 import remoteCodeCache from '../remote-code-cache.json';
 import { markdownPage, mdxToMarkdown, type ComponentHandler, type RemoteCodeCache } from './plain-markdown';
+import { AGENT_LANGUAGES, forAgentsHtmlPath, forAgentsId, forAgentsMdPath } from './agent-languages';
 
 export const SITE = (import.meta.env.SITE as string | undefined)?.replace(/\/+$/, '') ?? 'https://www.zenwave360.io';
 
@@ -52,18 +53,22 @@ export function getPlainDocs(): Promise<PlainDoc[]> {
 
 export async function hasPlainTwin(id: string): Promise<boolean> {
   const docs = await getPlainDocs();
-  return docs.some((doc) => doc.id === cleanId(id));
+  const clean = cleanId(id);
+  return docs.some((doc) => doc.id === clean) || AGENT_LANGUAGES.some((language) => forAgentsId(language) === clean);
 }
 
-/** Rewrites absolute links to known docs pages so they point to their .md twin (keeps #hash). */
-async function docsLinkResolver(): Promise<(url: string) => string> {
+/** Rewrites absolute links to known docs pages (and generated for-agents pages) so they point to their .md twin (keeps #hash). */
+export async function docsLinkResolver(): Promise<(url: string) => string> {
   const docs = await getPlainDocs();
-  const byHtml = new Map(docs.map((doc) => [`${SITE}${doc.htmlPath}`.toLowerCase(), doc]));
+  const byHtml = new Map(docs.map((doc) => [`${SITE}${doc.htmlPath}`.toLowerCase(), doc.mdPath]));
+  for (const language of AGENT_LANGUAGES) {
+    byHtml.set(`${SITE}${forAgentsHtmlPath(language)}`.toLowerCase(), forAgentsMdPath(language));
+  }
   return (url) => {
     const [base, hash] = url.split('#');
     const normalized = (base.endsWith('/') ? base : `${base}/`).toLowerCase();
-    const doc = byHtml.get(normalized);
-    return doc ? `${SITE}${doc.mdPath}${hash ? `#${hash}` : ''}` : url;
+    const mdPath = byHtml.get(normalized);
+    return mdPath ? `${SITE}${mdPath}${hash ? `#${hash}` : ''}` : url;
   };
 }
 

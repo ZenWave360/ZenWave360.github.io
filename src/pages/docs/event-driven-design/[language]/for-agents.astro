@@ -1,0 +1,30 @@
+---
+// Generated "for agents" HTML page of each ZenWave language: the same Markdown as for-agents.md,
+// rendered with the site's Markdown/Shiki settings. Never edited by hand (src/utils/for-agents.ts).
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { createMarkdownProcessor } from '@astrojs/markdown-remark';
+import type { GetStaticPaths } from 'astro';
+import { AGENT_LANGUAGES, type AgentLanguage } from '../../../../utils/agent-languages';
+import { renderForAgentsMarkdown } from '../../../../utils/for-agents';
+import { customShikiLangAlias, customShikiLanguages, zenWaveDarkCodeTheme } from '../../../../utils/code-highlighting';
+
+export const getStaticPaths = (() =>
+  AGENT_LANGUAGES.map((language) => ({
+    params: { language: language.docId.split('/').pop() },
+    props: { language },
+  }))) satisfies GetStaticPaths;
+
+const { language } = Astro.props as { language: AgentLanguage };
+const page = await renderForAgentsMarkdown(language, { target: 'html' });
+const processor = await createMarkdownProcessor({
+  shikiConfig: { langs: customShikiLanguages as any, langAlias: customShikiLangAlias, theme: zenWaveDarkCodeTheme as any },
+});
+const { code: html, metadata } = await processor.render(page.markdown);
+---
+
+<StarlightPage
+  frontmatter={{ title: page.title, description: page.description }}
+  headings={metadata.headings}
+>
+  <Fragment set:html={html} />
+</StarlightPage>
