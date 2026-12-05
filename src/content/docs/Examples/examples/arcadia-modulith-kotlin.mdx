@@ -1,0 +1,125 @@
+---
+title: "Arcadia Editions - Modulith Spring Boot Kotlin"
+slug: "/docs/examples/eda-examples/arcadia-modulith-kotlin/"
+---
+
+import RemoteCode from '../../../../components/RemoteCode.astro';
+import CodeGeneration from '../../../../components/CodeGeneration.astro';
+
+# Arcadia Editions Modulith: Spring Boot Kotlin
+
+The same six bounded contexts and the same models as the [Java modulith](/docs/examples/eda-examples/arcadia-modulith-java/), generated as Kotlin: one Spring Modulith module per context, in-process events with a transactional outbox. The structure is generated from the ZDL models with ZenWave SDK and the [Kotlin backend application customization](/zenwave-sdk/plugins/customizations/kotlin-backend-application/). The behavior of the [place-order flow](/docs/examples/eda-examples/#the-place-order-flow-zfl) was implemented with [zenwave-sdd](https://github.com/ZenWave360/zenwave-sdd) (HITL models, AFK implementation).
+
+Source code: [arcadia-editions-modulith-service-kotlin](https://github.com/arcadia-editions/arcadia-editions-modulith-service-kotlin/tree/website-docs/2026-12). Models: [arcadia-editions-modulith-api](https://github.com/arcadia-editions/arcadia-editions-modulith-api/tree/website-docs/2026-12).
+
+| Area | Technology |
+|---|---|
+| Language | Kotlin 2.5.x (kapt) on JDK 25 |
+| Framework | Spring Boot 4.0.x |
+| Modular monolith | Spring Modulith 2.0.x + JDBC event publication registry (no broker) |
+| Persistence | Spring Data JPA + PostgreSQL |
+| Mapping | MapStruct (via kapt) |
+| Formatting | Spotless + ktlint |
+
+## Domain models
+
+The models are shared with the Java and Quarkus moduliths: one ZDL per bounded context in `arcadia-editions-modulith-api`. See the [Java page](/docs/examples/eda-examples/arcadia-modulith-java/#domain-models) for all of them.
+
+The `rules` and `@invariant`s are the part of the model the generator does not turn into code. They are the natural-language spec the coding agents implemented the behavior against:
+
+<RemoteCode
+  summary="orders-checkout-domain-model.zdl: rules (Order)"
+  language="zdl" collapsed={false} visibleRange="56,65"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl" />
+
+<RemoteCode
+  summary="orders-checkout-domain-model.zdl: service and rules"
+  language="zdl" collapsed={true} visibleRange="104,138"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl" />
+
+## ZenWave scripts
+
+Compared to the Java modulith, the script imports the `kotlin-backend-application` customization and sets Kotlin `templates` on each plugin:
+
+<RemoteCode
+  summary="zenwave-scripts.zw"
+  language="zdl" collapsed={true}
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-service-kotlin/blob/website-docs/2026-12/zenwave-scripts.zw" />
+
+<RemoteCode
+  summary="zenwave-scripts.zw: imports"
+  language="zdl" collapsed={false} visibleRange="1,2"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-service-kotlin/blob/website-docs/2026-12/zenwave-scripts.zw" />
+
+<RemoteCode
+  summary="zenwave-scripts.zw: Kotlin templates"
+  language="zdl" collapsed={false} visibleRange="28,34"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-service-kotlin/blob/website-docs/2026-12/zenwave-scripts.zw" />
+
+<RemoteCode
+  summary="zenwave-scripts.zw: controllers and API tests"
+  language="zdl" collapsed={true} visibleRange="61,73"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-service-kotlin/blob/website-docs/2026-12/zenwave-scripts.zw" />
+
+## Generated code
+
+### Entities
+
+<CodeGeneration
+  text1="The Order aggregate in ZDL:"
+  sourceTitle="orders-checkout-domain-model.zdl" sourceLanguage="zdl" sourceVisibleRange="25,54" sourceCollapsed={true}
+  sourceUrl="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl"
+  text2="becomes a JPA data class, with @json fields mapped as JSON columns:"
+  outputTitle="Order.kt" outputLanguage="kotlin" outputVisibleRange="13,71" outputCollapsed={false}
+  outputUrl="https://github.com/arcadia-editions/arcadia-editions-modulith-service-kotlin/blob/website-docs/2026-12/src/main/kotlin/com/arcadiaeditions/orders/checkout/core/domain/Order.kt"
+/>
+
+### In-process event listeners
+
+<CodeGeneration
+  text1="A command annotated with @listener:"
+  sourceTitle="orders-checkout-domain-model.zdl" sourceLanguage="zdl" sourceVisibleRange="117,120" sourceCollapsed={false}
+  sourceUrl="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl"
+  text2="becomes a Spring Modulith @ApplicationModuleListener:"
+  outputTitle="PaymentsProcessingEventsListener.kt" outputLanguage="kotlin" outputVisibleRange="9,24" outputCollapsed={false}
+  outputUrl="https://github.com/arcadia-editions/arcadia-editions-modulith-service-kotlin/blob/website-docs/2026-12/src/main/kotlin/com/arcadiaeditions/orders/checkout/adapters/events/processing/PaymentsProcessingEventsListener.kt"
+/>
+
+### The last mile: behavior implemented against the rules
+
+The service methods are generated as `TODO`s and implemented afterwards, following the `rules`. `confirmOrder` in Kotlin:
+
+<RemoteCode
+  summary="OrdersCheckoutServiceImpl.kt: confirmOrder"
+  language="kotlin" collapsed={false} visibleRange="85,116"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-service-kotlin/blob/website-docs/2026-12/src/main/kotlin/com/arcadiaeditions/orders/checkout/core/application/OrdersCheckoutServiceImpl.kt" />
+
+The Kotlin modulith has one integration test per path of the flow (`PlaceOrderFlowCompletedIntegrationTest`, `PlaceOrderFlowStockGoneIntegrationTest`, `PlaceOrderFlowDeclinedIntegrationTest`, `PlaceOrderFlowReservationExpiredIntegrationTest`...):
+
+<RemoteCode
+  summary="PlaceOrderFlowStockGoneIntegrationTest.kt"
+  language="kotlin" collapsed={true} visibleRange="40,60"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-service-kotlin/blob/website-docs/2026-12/src/test/kotlin/com/arcadiaeditions/PlaceOrderFlowStockGoneIntegrationTest.kt" />
+
+## How to run
+
+Prerequisites: JDK 25, Maven 3.6+, Docker. Install the ZenWave CLI with JBang as explained in [Getting Started](/docs/getting-started/).
+
+```bash
+git clone https://github.com/arcadia-editions/arcadia-editions-modulith-service-kotlin.git
+cd arcadia-editions-modulith-service-kotlin
+docker-compose up -d     # local infrastructure (PostgreSQL)
+mvn spring-boot:run
+```
+
+- SwaggerUI: http://localhost:8080/swagger-ui/index.html
+- Actuator: http://localhost:8080/actuator
+
+Tests:
+
+```bash
+mvn test       # unit tests (*Test)
+mvn verify     # unit + integration tests (*IT, *IntegrationTest) and JaCoCo report
+```
+
+To regenerate after a model change, run the plugins in `zenwave-scripts.zw`, then `mvn -DskipTests clean test-compile`. Service implementations, listeners, mappers and tests are generated once and then belong to you: a normal run does not overwrite them, `--force` does.

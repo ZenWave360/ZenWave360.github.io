@@ -1,0 +1,183 @@
+---
+title: "Arcadia Editions - Modulith Spring Boot Java"
+slug: "/docs/examples/eda-examples/arcadia-modulith-java/"
+---
+
+import RemoteCode from '../../../../components/RemoteCode.astro';
+import CodeGeneration from '../../../../components/CodeGeneration.astro';
+
+# Arcadia Editions Modulith: Spring Boot Java
+
+The six Arcadia Editions bounded contexts (orders checkout, catalog inventory, catalog products, payments processing, fulfillment shipping, notifications consumer) as one Java + Spring Boot modular monolith: one Spring Modulith module per context, in-process events with a transactional outbox.
+
+- The structure is generated from the ZDL models with ZenWave SDK.
+- The behavior of the [place-order flow](/docs/examples/eda-examples/#the-place-order-flow-zfl) was implemented with [zenwave-sdd](https://github.com/ZenWave360/zenwave-sdd): models reviewed by a human in the loop (HITL), implementation done by coding agents away from keyboard (AFK).
+
+Source code: [arcadia-editions-modulith-service-java](https://github.com/arcadia-editions/arcadia-editions-modulith-service-java/tree/website-docs/2026-12). Models: [arcadia-editions-modulith-api](https://github.com/arcadia-editions/arcadia-editions-modulith-api/tree/website-docs/2026-12).
+
+| Area | Technology |
+|---|---|
+| Language | Java 25 |
+| Framework | Spring Boot 4.2.x |
+| Modular monolith | Spring Modulith 2.2.x + JDBC event publication registry (no broker) |
+| Persistence | Spring Data JPA + PostgreSQL |
+| DDD / Architecture | jMolecules + ArchUnit |
+| Code generation | ZenWave SDK 2.8.x, openapi-generator-maven-plugin |
+
+## Domain models
+
+The models are not in the service repository. They live in `arcadia-editions-modulith-api`, one ZDL per bounded context, and are released as a Maven artifact (`service-all`) that `zenwave-scripts.zw` imports.
+
+<RemoteCode
+  summary="orders-checkout-domain-model.zdl"
+  language="zdl" collapsed={true}
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl" />
+
+<RemoteCode
+  summary="catalog-inventory-domain-model.zdl"
+  language="zdl" collapsed={true}
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/catalog-inventory-domain-model.zdl" />
+
+<RemoteCode
+  summary="payments-processing-domain-model.zdl"
+  language="zdl" collapsed={true}
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/payments-processing-domain-model.zdl" />
+
+<RemoteCode
+  summary="fulfillment-shipping-domain-model.zdl"
+  language="zdl" collapsed={true}
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/fulfillment-shipping-domain-model.zdl" />
+
+<RemoteCode
+  summary="notifications-consumer-domain-model.zdl"
+  language="zdl" collapsed={true}
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/notifications-consumer-domain-model.zdl" />
+
+<RemoteCode
+  summary="catalog-products-domain-model.zdl"
+  language="zdl" collapsed={true}
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/catalog-products-domain-model.zdl" />
+
+Each module sets its own `moduleBasePackage` and `layout`. This modulith mixes layouts on purpose: Orders Checkout is `CleanHexagonalProjectLayout`, Payments Processing is `HexagonalProjectLayout`, Catalog Inventory and Notifications are `LayeredProjectLayout`, Catalog Products and Fulfillment Shipping are `SimpleDomainProjectLayout`. Bounded contexts reference each other's models as `zdl client`s:
+
+<RemoteCode
+  summary="orders-checkout-domain-model.zdl: config and apis"
+  language="zdl" collapsed={false} visibleRange="1,23"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl" />
+
+### `rules` and `@invariant`: the last-mile spec
+
+Structure is what the generator can build: entities, commands, events, state transitions, listeners. Behavior is the last mile. ZDL captures it in `rules` blocks, written in natural language. An `@invariant` must always hold for the aggregate. A plain rule is a policy of the service. These sentences are the spec a coding agent implements and tests against.
+
+<RemoteCode
+  summary="orders-checkout-domain-model.zdl: rules (Order)"
+  language="zdl" collapsed={false} visibleRange="56,65"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl" />
+
+Service-level rules describe how the commands collaborate with other contexts:
+
+<RemoteCode
+  summary="orders-checkout-domain-model.zdl: service and rules"
+  language="zdl" collapsed={false} visibleRange="104,138"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl" />
+
+<RemoteCode
+  summary="catalog-inventory-domain-model.zdl: rules"
+  language="zdl" collapsed={true} visibleRange="178,185"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/catalog-inventory-domain-model.zdl" />
+
+The rules of the whole flow, across contexts, are in [`place-order-flow.zfl`](/docs/examples/eda-examples/#the-place-order-flow-zfl).
+
+## ZenWave scripts
+
+`zenwave-scripts.zw` imports the released models and runs `BackendApplicationDefaultPlugin` once per module, then `OpenAPIControllersPlugin` and `SpringWebTestClientPlugin` for the Orders Checkout REST API. The shared `common` packages keep base classes in one place for all modules.
+
+<RemoteCode
+  summary="zenwave-scripts.zw"
+  language="zdl" collapsed={false}
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-service-java/blob/website-docs/2026-12/zenwave-scripts.zw" />
+
+Open the file in the IDE with the [ZenWave plugin](/zenwave-platform/) and use the play button next to each plugin. Hovering the button shows the equivalent `jbang zw -p <Plugin> ...` command line.
+
+## Generated code
+
+### Inbound port from the service
+
+Each ZDL `service` becomes an inbound port. Javadoc and the events of each command come from the model:
+
+<CodeGeneration
+  text1="Given this service in the ZDL:"
+  sourceTitle="orders-checkout-domain-model.zdl" sourceLanguage="zdl" sourceVisibleRange="104,125" sourceCollapsed={true}
+  sourceUrl="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl"
+  text2="BackendApplicationDefaultPlugin generates this inbound port, exposed as a Spring Modulith named interface:"
+  outputTitle="OrdersCheckoutService.java" outputLanguage="java" outputVisibleRange="9,38" outputCollapsed={false}
+  outputUrl="https://github.com/arcadia-editions/arcadia-editions-modulith-service-java/blob/website-docs/2026-12/src/main/java/com/arcadiaeditions/orders/checkout/core/inbound/OrdersCheckoutService.java"
+/>
+
+### State transitions from `@lifecycle` and `@transition`
+
+<CodeGeneration
+  text1="Commands declare which states they move the aggregate between:"
+  sourceTitle="orders-checkout-domain-model.zdl" sourceLanguage="zdl" sourceVisibleRange="117,125" sourceCollapsed={false}
+  sourceUrl="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl"
+  text2="and the generator writes the guards:"
+  outputTitle="OrderTransitions.java" outputLanguage="java" outputVisibleRange="5,26" outputCollapsed={false}
+  outputUrl="https://github.com/arcadia-editions/arcadia-editions-modulith-service-java/blob/website-docs/2026-12/src/main/java/com/arcadiaeditions/orders/checkout/core/domain/OrderTransitions.java"
+/>
+
+### In-process event listeners from `@listener`
+
+<CodeGeneration
+  text1="A command annotated with @listener reacts to an event of another module:"
+  sourceTitle="orders-checkout-domain-model.zdl" sourceLanguage="zdl" sourceVisibleRange="117,120" sourceCollapsed={false}
+  sourceUrl="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl"
+  text2="which becomes a Spring Modulith @ApplicationModuleListener calling the inbound port:"
+  outputTitle="PaymentsProcessingEventsListener.java" outputLanguage="java" outputVisibleRange="10,29" outputCollapsed={false}
+  outputUrl="https://github.com/arcadia-editions/arcadia-editions-modulith-service-java/blob/website-docs/2026-12/src/main/java/com/arcadiaeditions/orders/checkout/adapters/events/processing/PaymentsProcessingEventsListener.java"
+/>
+
+Events are published through Spring's `ApplicationEventPublisher`. With the Spring Modulith JDBC event publication registry, listeners run after the publishing transaction commits:
+
+<RemoteCode
+  summary="DefaultEventPublisher.java"
+  language="java" collapsed={true} visibleRange="9,21"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-service-java/blob/website-docs/2026-12/src/main/java/com/arcadiaeditions/orders/checkout/infrastructure/events/DefaultEventPublisher.java" />
+
+### The last mile: behavior implemented against the rules
+
+The generator leaves service methods as `TODO`s. Here is `confirmOrder` after the AFK implementation: a no-op on redelivery, a rejection on `CANCELLED` or `NOT_HELD` stock, as the rules `confirmOnlyWithHeldStock` and `rejectedConfirmationVoids` say.
+
+<RemoteCode
+  summary="OrdersCheckoutServiceImpl.java: confirmOrder"
+  language="java" collapsed={false} visibleRange="100,134"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-service-java/blob/website-docs/2026-12/src/main/java/com/arcadiaeditions/orders/checkout/core/application/OrdersCheckoutServiceImpl.java" />
+
+The flow is covered end to end by `PlaceOrderFlowTest`, one scenario per outcome of the flow:
+
+<RemoteCode
+  summary="PlaceOrderFlowTest.java"
+  language="java" collapsed={true} visibleRange="80,112"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-service-java/blob/website-docs/2026-12/src/test/java/com/arcadiaeditions/PlaceOrderFlowTest.java" />
+
+## How to run
+
+Prerequisites: Java 25+, Maven 3.6+, Docker. Install the ZenWave CLI with JBang as explained in [Getting Started](/docs/getting-started/).
+
+```bash
+git clone https://github.com/arcadia-editions/arcadia-editions-modulith-service-java.git
+cd arcadia-editions-modulith-service-java
+docker-compose up -d     # local infrastructure (PostgreSQL)
+mvn spring-boot:run
+```
+
+- SwaggerUI: http://localhost:8080/swagger-ui/index.html
+- Actuator: http://localhost:8080/actuator
+
+Tests:
+
+```bash
+mvn test       # unit tests (*Test)
+mvn verify     # unit + integration tests (*IT, *IntegrationTest) and JaCoCo report
+```
+
+To regenerate after a model change, run the plugins in `zenwave-scripts.zw`, then `mvn -DskipTests clean test-compile`. Service implementations, listeners, mappers and tests are generated once and then belong to you: a normal run does not overwrite them, `--force` does.

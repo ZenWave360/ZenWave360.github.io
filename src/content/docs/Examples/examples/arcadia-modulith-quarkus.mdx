@@ -1,0 +1,105 @@
+---
+title: "Arcadia Editions - Modulith Quarkus (beta)"
+slug: "/docs/examples/eda-examples/arcadia-modulith-quarkus/"
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import RemoteCode from '../../../../components/RemoteCode.astro';
+import CodeGeneration from '../../../../components/CodeGeneration.astro';
+
+# Arcadia Editions Modulith: Quarkus (beta)
+
+<Aside type="caution" title="Beta">
+This example is in beta. It uses the [zenwave-quarkus](https://github.com/ZenWave360/zenwave-quarkus) templates at version `2.10.0-SNAPSHOT`, so you have to build zenwave-quarkus locally (`mvn install`) before you can regenerate the code. Expect changes.
+</Aside>
+
+The same six bounded contexts and the same models as the [Java](/docs/examples/eda-examples/arcadia-modulith-java/) and [Kotlin](/docs/examples/eda-examples/arcadia-modulith-kotlin/) moduliths, as one Java + Quarkus modular monolith. The code is generated with the zenwave-quarkus templates: JAX-RS, CDI, Hibernate ORM, MapStruct and Flyway.
+
+There is no AsyncAPI and no Kafka. Modules talk through in-process CDI events (`@Observes(during = AFTER_SUCCESS)` + `@Transactional(REQUIRES_NEW)`), the Quarkus counterpart of Spring Modulith `@ApplicationModuleListener`, without an event publication registry.
+
+Source code: [arcadia-editions-modulith-service-quarkus](https://github.com/arcadia-editions/arcadia-editions-modulith-service-quarkus/tree/website-docs/2026-12). Models: [arcadia-editions-modulith-api](https://github.com/arcadia-editions/arcadia-editions-modulith-api/tree/website-docs/2026-12).
+
+## Domain models
+
+The models are shared with the Spring moduliths: see the [Java page](/docs/examples/eda-examples/arcadia-modulith-java/#domain-models). The `rules` and `@invariant`s are framework-agnostic: the same natural-language spec drives the last mile in Spring Boot and in Quarkus.
+
+<RemoteCode
+  summary="orders-checkout-domain-model.zdl: service and rules"
+  language="zdl" collapsed={false} visibleRange="104,138"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl" />
+
+## ZenWave scripts
+
+The script imports `quarkus-backend-application` and sets Quarkus `templates` on each plugin. `SpringWebTestClientPlugin` with `QuarkusHttpTestTemplates` generates RestAssured `@QuarkusTest` HTTP tests.
+
+<RemoteCode
+  summary="zenwave-scripts.zw"
+  language="zdl" collapsed={true}
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-service-quarkus/blob/website-docs/2026-12/zenwave-scripts.zw" />
+
+<RemoteCode
+  summary="zenwave-scripts.zw: imports"
+  language="zdl" collapsed={false} visibleRange="1,2"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-service-quarkus/blob/website-docs/2026-12/zenwave-scripts.zw" />
+
+<RemoteCode
+  summary="zenwave-scripts.zw: Quarkus options and templates"
+  language="zdl" collapsed={false} visibleRange="20,34"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-service-quarkus/blob/website-docs/2026-12/zenwave-scripts.zw" />
+
+<RemoteCode
+  summary="zenwave-scripts.zw: JAX-RS resources and HTTP tests"
+  language="zdl" collapsed={true} visibleRange="61,74"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-service-quarkus/blob/website-docs/2026-12/zenwave-scripts.zw" />
+
+## Generated code
+
+### In-process event listeners as CDI observers
+
+<CodeGeneration
+  text1="The same @listener in the ZDL:"
+  sourceTitle="orders-checkout-domain-model.zdl" sourceLanguage="zdl" sourceVisibleRange="117,120" sourceCollapsed={false}
+  sourceUrl="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl"
+  text2="becomes a CDI observer that runs after the publishing transaction commits, off the publishing thread:"
+  outputTitle="PaymentsProcessingEventsListener.java" outputLanguage="java" outputVisibleRange="12,47" outputCollapsed={false}
+  outputUrl="https://github.com/arcadia-editions/arcadia-editions-modulith-service-quarkus/blob/website-docs/2026-12/src/main/java/com/arcadiaeditions/orders/checkout/adapters/events/processing/PaymentsProcessingEventsListener.java"
+/>
+
+Note the trade-off stated in the generated Javadoc: delivery is at-most-once. Use an outbox when a listener must not be lost.
+
+Events are fired through CDI `Event<T>`:
+
+<RemoteCode
+  summary="DefaultEventPublisher.java"
+  language="java" collapsed={true} visibleRange="9,60"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-service-quarkus/blob/website-docs/2026-12/src/main/java/com/arcadiaeditions/orders/checkout/infrastructure/events/DefaultEventPublisher.java" />
+
+### JAX-RS resources from OpenAPI
+
+<RemoteCode
+  summary="OrdersCheckoutApiController.java"
+  language="java" collapsed={false} visibleRange="22,53"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-service-quarkus/blob/website-docs/2026-12/src/main/java/com/arcadiaeditions/orders/checkout/adapters/web/OrdersCheckoutApiController.java" />
+
+## How to run
+
+Prerequisites: Java 21+, Maven, Docker.
+
+```bash
+git clone https://github.com/arcadia-editions/arcadia-editions-modulith-service-quarkus.git
+cd arcadia-editions-modulith-service-quarkus
+./mvnw quarkus:dev                # Dev Services (Postgres)
+./mvnw test
+```
+
+- Swagger UI: http://localhost:8080/q/swagger-ui
+
+With docker-compose instead of Dev Services:
+
+```bash
+docker compose up -d && ./mvnw quarkus:dev -Dquarkus.profile=dev,compose
+```
+
+The prod profile runs Flyway `migrate-at-start` with Hibernate `validate`, and reads `DB_URL`, `DB_USER` and `DB_PASSWORD`.
+
+To regenerate, run one `jbang zw` call per plugin block of `zenwave-scripts.zw` (after `mvn install` of zenwave-quarkus). Existing files are kept; `-f` overwrites them. `mvn generate-sources` generates the OpenAPI DTOs into `target/generated-sources/openapi`.

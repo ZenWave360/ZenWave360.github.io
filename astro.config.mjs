@@ -147,10 +147,32 @@ export default defineConfig({
               ],
             },
             {
-              label: 'EDA Examples',
+              label: 'EDA Examples – Arcadia Editions',
               collapsed: true,
               items: [
                 { label: 'Overview', link: '/docs/examples/eda-examples/' },
+                {
+                  label: 'Modulith – Spring Boot Java',
+                  link: '/docs/examples/eda-examples/arcadia-modulith-java/',
+                },
+                {
+                  label: 'Modulith – Spring Boot Kotlin',
+                  link: '/docs/examples/eda-examples/arcadia-modulith-kotlin/',
+                },
+                {
+                  label: 'Modulith – Quarkus (beta)',
+                  link: '/docs/examples/eda-examples/arcadia-modulith-quarkus/',
+                },
+                {
+                  label: 'Microservices',
+                  link: '/docs/examples/eda-examples/arcadia-microservices/',
+                },
+              ],
+            },
+            {
+              label: 'Other EDA Examples',
+              collapsed: true,
+              items: [
                 {
                   label: 'AsyncAPI Shopping Cart',
                   link: '/docs/examples/eda-examples/asyncapi-shopping-cart/',
@@ -158,14 +180,6 @@ export default defineConfig({
                 {
                   label: 'EDA-TransactionalOutbox-Modulith-JPA',
                   link: '/docs/examples/eda-examples/#eda-transactionaloutbox-modulith-jpa',
-                },
-                {
-                  label: 'EDA-Playground-Online-Food-Delivery (Microservices)',
-                  link: '/docs/examples/eda-examples/#eda-playground-online-food-delivery-microservices',
-                },
-                {
-                  label: 'EDA-Playground-Online-Food-Delivery (Modulith)',
-                  link: '/docs/examples/eda-examples/#eda-playground-online-food-delivery-modulith',
                 },
               ],
             },

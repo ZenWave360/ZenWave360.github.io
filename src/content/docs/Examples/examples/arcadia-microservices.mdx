@@ -1,0 +1,192 @@
+---
+title: "Arcadia Editions - Microservices"
+slug: "/docs/examples/eda-examples/arcadia-microservices/"
+---
+
+import RemoteCode from '../../../../components/RemoteCode.astro';
+import CodeGeneration from '../../../../components/CodeGeneration.astro';
+
+# Arcadia Editions Microservices
+
+The five bounded contexts of the [place-order flow](/docs/examples/eda-examples/#the-place-order-flow-zfl) as standalone Java + Spring Boot microservices: clean hexagonal layout, PostgreSQL, Kafka with Avro events (Spring Cloud Stream), and synchronous HTTP calls where the flow needs an answer. [arcadia-editions-microservices-compose](https://github.com/arcadia-editions/arcadia-editions-microservices-compose/tree/website-docs/2026-12) runs them all together.
+
+Each bounded context has two repositories:
+
+- an **API repository** that owns the domain model (`domain-model.zdl`) and the contracts generated from it: `openapi.yml`, `asyncapi.yml` (events it publishes), `asyncapi-client.yml` (events it consumes) and the Avro schemas.
+- a **service repository** with the Spring Boot application, generated from the released contracts of its API repository.
+
+| Service | API repository | Service repository | HTTP port |
+|---|---|---|---|
+| Orders Checkout | [orders-checkout-api](https://github.com/arcadia-editions/orders-checkout-api) | [orders-checkout-service-java](https://github.com/arcadia-editions/orders-checkout-service-java) | 8101 |
+| Catalog Inventory | [catalog-inventory-api](https://github.com/arcadia-editions/catalog-inventory-api) | [catalog-inventory-service-java](https://github.com/arcadia-editions/catalog-inventory-service-java) | 8102 |
+| Payments Processing | [payments-processing-api](https://github.com/arcadia-editions/payments-processing-api) | [payments-processing-service-java](https://github.com/arcadia-editions/payments-processing-service-java) | 8103 |
+| Fulfillment Shipping | [fulfillment-shipping-api](https://github.com/arcadia-editions/fulfillment-shipping-api) | [fulfillment-shipping-service-java](https://github.com/arcadia-editions/fulfillment-shipping-service-java) | 8104 |
+| Notifications Consumer | [notifications-consumer-api](https://github.com/arcadia-editions/notifications-consumer-api) | [notifications-consumer-service-java](https://github.com/arcadia-editions/notifications-consumer-service-java) | 8105 |
+
+This page walks through Orders Checkout. The other four follow the same structure.
+
+## Domain models
+
+<RemoteCode
+  summary="orders-checkout-api/domain-model.zdl"
+  language="zdl" collapsed={true}
+  url="https://github.com/arcadia-editions/orders-checkout-api/blob/website-docs/2026-12/domain-model.zdl" />
+
+<RemoteCode
+  summary="catalog-inventory-api/domain-model.zdl"
+  language="zdl" collapsed={true}
+  url="https://github.com/arcadia-editions/catalog-inventory-api/blob/website-docs/2026-12/domain-model.zdl" />
+
+<RemoteCode
+  summary="payments-processing-api/domain-model.zdl"
+  language="zdl" collapsed={true}
+  url="https://github.com/arcadia-editions/payments-processing-api/blob/website-docs/2026-12/domain-model.zdl" />
+
+<RemoteCode
+  summary="fulfillment-shipping-api/domain-model.zdl"
+  language="zdl" collapsed={true}
+  url="https://github.com/arcadia-editions/fulfillment-shipping-api/blob/website-docs/2026-12/domain-model.zdl" />
+
+<RemoteCode
+  summary="notifications-consumer-api/domain-model.zdl"
+  language="zdl" collapsed={true}
+  url="https://github.com/arcadia-editions/notifications-consumer-api/blob/website-docs/2026-12/domain-model.zdl" />
+
+The model is the same as in the modulith. What changes is how contexts talk to each other. In the modulith a command listens to another module with `@listener`. Here it subscribes to a channel of another service's AsyncAPI with `@asyncapi`, and the other services are declared as `asyncapi client`s:
+
+<RemoteCode
+  summary="orders-checkout-api/domain-model.zdl: apis"
+  language="zdl" collapsed={false} visibleRange="49,53"
+  url="https://github.com/arcadia-editions/orders-checkout-api/blob/website-docs/2026-12/domain-model.zdl" />
+
+<RemoteCode
+  summary="orders-checkout-api/domain-model.zdl: service"
+  language="zdl" collapsed={false} visibleRange="123,148"
+  url="https://github.com/arcadia-editions/orders-checkout-api/blob/website-docs/2026-12/domain-model.zdl" />
+
+### `rules` and `@invariant`
+
+At this tag, the `rules` and `@invariant`s live in the shared [place-order-flow.zfl](/docs/examples/eda-examples/#the-place-order-flow-zfl) and in the [modulith models](/docs/examples/eda-examples/arcadia-modulith-java/#rules-and-invariant-the-last-mile-spec). The microservice ZDLs carry the structure and the contracts. The same natural-language rules are the spec for the behavior in both architectures.
+
+## Contracts generated from the model
+
+The API repository runs `ZDLToAsyncAPIPlugin`, `ZDLToAsyncAPIClientPlugin` and `ZDLToOpenAPIPlugin` from the `config` block of the ZDL. Shared servers, traits and bindings come from overlays in [api-contract-commons](https://github.com/arcadia-editions/api-contract-commons):
+
+<RemoteCode
+  summary="orders-checkout-api/domain-model.zdl: config"
+  language="zdl" collapsed={true} visibleRange="1,47"
+  url="https://github.com/arcadia-editions/orders-checkout-api/blob/website-docs/2026-12/domain-model.zdl" />
+
+<CodeGeneration
+  text1="An event annotated with @asyncapi:"
+  sourceTitle="orders-checkout-api/domain-model.zdl" sourceLanguage="zdl" sourceVisibleRange="150,160" sourceCollapsed={false}
+  sourceUrl="https://github.com/arcadia-editions/orders-checkout-api/blob/website-docs/2026-12/domain-model.zdl"
+  text2="becomes a channel bound to a Kafka topic, with an Avro payload, in asyncapi.yml:"
+  outputTitle="orders-checkout-api/asyncapi.yml" outputLanguage="yaml" outputVisibleRange="22,31" outputCollapsed={false}
+  outputUrl="https://github.com/arcadia-editions/orders-checkout-api/blob/website-docs/2026-12/asyncapi.yml"
+/>
+
+<RemoteCode
+  summary="orders-checkout-api/asyncapi.yml: send operation"
+  language="yaml" collapsed={true} visibleRange="69,77"
+  url="https://github.com/arcadia-editions/orders-checkout-api/blob/website-docs/2026-12/asyncapi.yml" />
+
+The contracts are released as a Maven artifact (`service-all`) that the service repository imports.
+
+## ZenWave scripts
+
+The service repository generates nothing into `src/main/resources/public/apis`: it reads the model and the contracts from the released package.
+
+<RemoteCode
+  summary="orders-checkout-service-java/zenwave-scripts.zw"
+  language="zdl" collapsed={false}
+  url="https://github.com/arcadia-editions/orders-checkout-service-java/blob/website-docs/2026-12/zenwave-scripts.zw" />
+
+On every build, `zenwave-sdk-maven-plugin` with the [AsyncAPI generator](/zenwave-sdk/plugins/asyncapi-generator/) generates the Kafka producers and consumer interfaces into `target/generated-sources/zenwave`: `asyncapi.yml` into `asyncapi.provider` and `asyncapi-client.yml` into `asyncapi.client`.
+
+<RemoteCode
+  summary="orders-checkout-service-java/pom.xml: AsyncAPI generator"
+  language="xml" collapsed={true} visibleRange="416,465"
+  url="https://github.com/arcadia-editions/orders-checkout-service-java/blob/website-docs/2026-12/pom.xml" />
+
+## Generated code
+
+A consumer of `payment-authorized-event-v1` implements the interface generated from `asyncapi-client.yml` and calls the inbound port:
+
+<RemoteCode
+  summary="PaymentAuthorizedConsumerService.java"
+  language="java" collapsed={false} visibleRange="9,26"
+  url="https://github.com/arcadia-editions/orders-checkout-service-java/blob/website-docs/2026-12/src/main/java/com/arcadiaeditions/orders/checkout/adapters/events/PaymentAuthorizedConsumerService.java" />
+
+The service implementation publishes events through the producer generated from `asyncapi.yml`, and reserves stock with a synchronous call to Catalog Inventory behind an outbound port:
+
+<RemoteCode
+  summary="OrdersCheckoutServiceImpl.java: startOrderCheckout"
+  language="java" collapsed={false} visibleRange="56,90"
+  url="https://github.com/arcadia-editions/orders-checkout-service-java/blob/website-docs/2026-12/src/main/java/com/arcadiaeditions/orders/checkout/core/application/OrdersCheckoutServiceImpl.java" />
+
+Most of the flow goes through Kafka events. Two steps call another service over HTTP and wait for the result:
+
+| Caller | Step (ZFL) | Calls |
+|---|---|---|
+| Orders Checkout | `startOrderCheckout`, `confirmOrder` | Catalog Inventory `reserveStock`, `confirmStockReservation` |
+| Catalog Inventory | `expireReservation` | Payments Processing `getPaymentStatus` |
+
+Each client is a Spring `@HttpExchange` interface generated from the callee's `openapi.yml`, behind an outbound-port adapter.
+
+## How to run
+
+Requirements: Git Bash, Java 25, Maven, Docker.
+
+```bash
+git clone https://github.com/arcadia-editions/arcadia-editions-microservices-compose.git
+cd arcadia-editions-microservices-compose
+./checkout.sh            # clones every service next to this repo (or pulls if already there)
+./build-images.sh        # mvn -DskipTests spring-boot:build-image in each one
+docker compose up -d
+```
+
+The compose file starts PostgreSQL (one database per service), Kafka, Zookeeper, Schema Registry and the five services. Swagger UI is at `http://localhost:<port>/swagger-ui/index.html` for each service port in the table above. HTTP basic auth: `admin` / `password`.
+
+Follow the events in one terminal:
+
+```bash
+./log-events.sh          # all <service>.<event>.event.avro.v1 topics, from the beginning
+```
+
+Put a product in stock and place an order in another:
+
+```bash
+# 1. stock (Catalog Inventory)
+curl -s -u admin:password -X POST http://localhost:8102/api/inventory/positions \
+  -H 'Content-Type: application/json' \
+  -d '{"sku": "BOOK-001", "initialQuantity": 10}'
+
+# 2. checkout (Orders Checkout): 201 with the Order (status CREATED), or 409 if stock is short
+curl -s -u admin:password -X POST http://localhost:8101/api/orders/start-checkout \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "customerId": "customer-1",
+  "customerEmail": "customer@example.com",
+  "paymentMethodId": "pm-visa-1",
+  "currency": "EUR",
+  "items": [{"sku": "BOOK-001", "quantity": 2, "unitPrice": 19.95}],
+  "shippingAddress": {"name": "Jane Doe", "line1": "Calle Mayor 1", "city": "Madrid", "postalCode": "28013", "country": "ES"}
+}'
+
+# 3. the order is CONFIRMED once the flow ends ({id} is the numeric "id" of the response, not orderId)
+curl -s -u admin:password http://localhost:8101/api/orders/1
+```
+
+Expected events:
+
+```
+[orders-checkout.order-created.event.avro.v1] ...
+[payments-processing.payment-authorized.event.avro.v1] ...
+[catalog-inventory.stock-reservation-confirmed.event.avro.v1] ...
+[orders-checkout.order-confirmed.event.avro.v1] ...
+[fulfillment-shipping.fulfillment-scheduled.event.avro.v1] ...
+[payments-processing.payment-captured.event.avro.v1] ...
+```
+
+See the [compose README](https://github.com/arcadia-editions/arcadia-editions-microservices-compose/blob/website-docs/2026-12/README.md) for ports, environment variables and useful commands.
