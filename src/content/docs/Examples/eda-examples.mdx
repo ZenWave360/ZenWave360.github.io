@@ -1,17 +1,137 @@
 ---
-title: "EDA Examples"
+title: "EDA Examples - Arcadia Editions"
 slug: "/docs/examples/eda-examples/"
 ---
 
+import RemoteCode from '../../../components/RemoteCode.astro';
 import Image from '../../../components/Image.astro';
 
-# EDA Examples
+# EDA Examples: Arcadia Editions
 
-Working code examples of Event Driven Architectures (EDA) using ZenWave SDK.
+Arcadia Editions is a fictional retailer of limited edition board games, built in the open to explore Event-Driven Architecture, DDD and API governance with ZenWave. The same domain models are implemented four times: as a modular monolith in Java, Kotlin and Quarkus, and as five Spring Boot microservices talking through Kafka.
 
-## AsyncAPI Shopping Cart
+All the code on these pages is pinned to the git tag [`website-docs/2026-12`](https://github.com/arcadia-editions/arcadia-editions-architecture/tree/website-docs/2026-12), present in every Arcadia repository, so line numbers stay stable while the repositories keep moving.
 
-This example demonstrates how to use AsyncAPI together with Avro schemas and the [ZenWaveSDK AsyncAPI Generator](/zenwave-sdk/plugins/asyncapi-generator)  to build a complete event-driven shopping cart application.
+| Example | Repository | Runtime |
+|---|---|---|
+| [Modulith - Spring Boot Java](/docs/examples/eda-examples/arcadia-modulith-java/) | [arcadia-editions-modulith-service-java](https://github.com/arcadia-editions/arcadia-editions-modulith-service-java) | Spring Boot + Spring Modulith, in-process events |
+| [Modulith - Spring Boot Kotlin](/docs/examples/eda-examples/arcadia-modulith-kotlin/) | [arcadia-editions-modulith-service-kotlin](https://github.com/arcadia-editions/arcadia-editions-modulith-service-kotlin) | Spring Boot + Spring Modulith, in-process events |
+| [Modulith - Quarkus (beta)](/docs/examples/eda-examples/arcadia-modulith-quarkus/) | [arcadia-editions-modulith-service-quarkus](https://github.com/arcadia-editions/arcadia-editions-modulith-service-quarkus) | Quarkus, in-process CDI events |
+| [Microservices](/docs/examples/eda-examples/arcadia-microservices/) | five `*-service-java` + [arcadia-editions-microservices-compose](https://github.com/arcadia-editions/arcadia-editions-microservices-compose) | Spring Boot, Kafka + Avro, PostgreSQL |
+
+The story behind the domain, from Event Storming to running code, is told in the [Arcadia Editions article series](https://ivangsa.com/articles/arcadia/).
+
+## The domain
+
+Arcadia Editions sells limited editions that do not restock. Inventory is the binding constraint of every drop: when a customer places an order, the copy has to be held before any money moves. That scarcity is what makes the place-order flow interesting. Read [Meet Arcadia Editions](https://ivangsa.com/articles/arcadia/001-meet-arcadia-editions/) for the full business context.
+
+The flow was discovered with Event Storming ([Event Storming Arcadia Editions](https://ivangsa.com/articles/arcadia/003-event-storming-arcadia-editions/)) and grouped into the systems that own each command and event:
+
+<Image alt="Event Storming: Place Order flow grouped by system" src="/page-assets/docs/Examples/examples/images/arcadia/eventstorming-systems.jpg" />
+
+## Bounded contexts
+
+The architecture manifest [`zenwave-architecture.yml`](https://github.com/arcadia-editions/arcadia-editions-architecture/blob/website-docs/2026-12/zenwave-architecture.yml) is the index of every domain, subdomain, service and contract. The place-order flow touches five bounded contexts:
+
+| Domain | Service | Owns |
+|---|---|---|
+| Orders | Orders Checkout | checkout flow, order lifecycle, handoff from purchase intent to confirmed order |
+| Catalog | Catalog Inventory | scarce stock reservation, stock release, inventory positions |
+| Payments | Payments Processing | payment authorization, retries, capture, voiding |
+| Fulfillment | Fulfillment Shipping | scheduling and readiness of shipping after an order is confirmed |
+| Notifications | Notifications Consumer | customer notifications driven by business outcomes |
+
+A sixth context, Catalog Products (product catalog and publication lifecycle), is part of the models but not of this flow.
+
+<RemoteCode
+  summary="zenwave-architecture.yml: the Orders domain"
+  language="yaml" collapsed={true} visibleRange="107,146"
+  url="https://github.com/arcadia-editions/arcadia-editions-architecture/blob/website-docs/2026-12/zenwave-architecture.yml" />
+
+See [The Master YAML](https://ivangsa.com/articles/arcadia/011-master-yaml-architecture-manifest/) and [Finding Bounded Contexts](https://ivangsa.com/articles/arcadia/005-finding-bounded-contexts/) for how they were found.
+
+## The Place Order flow (ZFL)
+
+The flow is written in [ZFL, the ZenWave Flow Language](/docs/event-driven-design/zenwave-flow-language/). It lives in `arcadia-editions-architecture`, because it spans every bounded context. All four implementations follow this same flow.
+
+<RemoteCode
+  summary="business-flows/place-order-flow.zfl"
+  language="zfl" collapsed={true}
+  url="https://github.com/arcadia-editions/arcadia-editions-architecture/blob/website-docs/2026-12/business-flows/place-order-flow.zfl" />
+
+First, the systems: each one points to the ZDL model of a bounded context and lists the commands the flow uses.
+
+<RemoteCode
+  summary="place-order-flow.zfl: systems"
+  language="zfl" collapsed={false} visibleRange="5,40"
+  url="https://github.com/arcadia-editions/arcadia-editions-architecture/blob/website-docs/2026-12/business-flows/place-order-flow.zfl" />
+
+Then the rules. A `view` joins the aggregates of one order across contexts, and `rules` state, in natural language, what must hold for the flow as a whole. Each `@invariant` is a condition that is always true. The other rules are policies. The generator cannot turn these sentences into code, but they are precise enough for a coding agent to implement and test against. They are the last-mile spec for LLMs.
+
+<RemoteCode
+  summary="place-order-flow.zfl: view, @invariant and rules"
+  language="zfl" collapsed={false} visibleRange="72,100"
+  url="https://github.com/arcadia-editions/arcadia-editions-architecture/blob/website-docs/2026-12/business-flows/place-order-flow.zfl" />
+
+Each step is a policy: `when <event> do <command>`, with the service that owns the command and the events it can emit. Stock is reserved before any payment is attempted:
+
+<RemoteCode
+  summary="place-order-flow.zfl: start, reserve stock, authorize payment"
+  language="zfl" collapsed={false} visibleRange="102,152"
+  url="https://github.com/arcadia-editions/arcadia-editions-architecture/blob/website-docs/2026-12/business-flows/place-order-flow.zfl" />
+
+Failure paths are compensations. A void, never a refund, if the order fails after authorization and before capture:
+
+<RemoteCode
+  summary="place-order-flow.zfl: compensations"
+  language="zfl" collapsed={true} visibleRange="275,296"
+  url="https://github.com/arcadia-editions/arcadia-editions-architecture/blob/website-docs/2026-12/business-flows/place-order-flow.zfl" />
+
+And every order ends in exactly one outcome:
+
+<RemoteCode
+  summary="place-order-flow.zfl: end"
+  language="zfl" collapsed={false} visibleRange="354,363"
+  url="https://github.com/arcadia-editions/arcadia-editions-architecture/blob/website-docs/2026-12/business-flows/place-order-flow.zfl" />
+
+## Repository map
+
+All repositories live in the [arcadia-editions](https://github.com/arcadia-editions/) GitHub organization.
+
+**Architecture**
+
+| Repository | Contents |
+|---|---|
+| [arcadia-editions-architecture](https://github.com/arcadia-editions/arcadia-editions-architecture) | `zenwave-architecture.yml` manifest, cross-domain business flows (`.zfl`), ADRs |
+| [arcadia-event-catalog](https://github.com/arcadia-editions/arcadia-event-catalog) | static EventCatalog site generated from the manifest |
+| [api-contract-commons](https://github.com/arcadia-editions/api-contract-commons) | shared contract fragments: AsyncAPI and OpenAPI overlays, traits and bindings |
+
+**Modulith**
+
+| Repository | Contents |
+|---|---|
+| [arcadia-editions-modulith-api](https://github.com/arcadia-editions/arcadia-editions-modulith-api) | one ZDL model per bounded context, with `rules`, consumed in-process with `@listener` |
+| [arcadia-editions-modulith-service-java](https://github.com/arcadia-editions/arcadia-editions-modulith-service-java) | Spring Boot Java modulith |
+| [arcadia-editions-modulith-service-kotlin](https://github.com/arcadia-editions/arcadia-editions-modulith-service-kotlin) | Spring Boot Kotlin modulith |
+| [arcadia-editions-modulith-service-quarkus](https://github.com/arcadia-editions/arcadia-editions-modulith-service-quarkus) | Quarkus modulith (beta) |
+
+**Microservices**
+
+| API repository (ZDL, OpenAPI, AsyncAPI, Avro) | Service repository |
+|---|---|
+| [orders-checkout-api](https://github.com/arcadia-editions/orders-checkout-api) | [orders-checkout-service-java](https://github.com/arcadia-editions/orders-checkout-service-java) |
+| [catalog-inventory-api](https://github.com/arcadia-editions/catalog-inventory-api) | [catalog-inventory-service-java](https://github.com/arcadia-editions/catalog-inventory-service-java) |
+| [payments-processing-api](https://github.com/arcadia-editions/payments-processing-api) | [payments-processing-service-java](https://github.com/arcadia-editions/payments-processing-service-java) |
+| [fulfillment-shipping-api](https://github.com/arcadia-editions/fulfillment-shipping-api) | [fulfillment-shipping-service-java](https://github.com/arcadia-editions/fulfillment-shipping-service-java) |
+| [notifications-consumer-api](https://github.com/arcadia-editions/notifications-consumer-api) | [notifications-consumer-service-java](https://github.com/arcadia-editions/notifications-consumer-service-java) |
+| [catalog-products-api](https://github.com/arcadia-editions/catalog-products-api) | (not part of the place-order flow) |
+| | [arcadia-editions-microservices-compose](https://github.com/arcadia-editions/arcadia-editions-microservices-compose): runs the five services with PostgreSQL, Kafka and Schema Registry |
+
+## Other EDA examples
+
+### AsyncAPI Shopping Cart
+
+This example demonstrates how to use AsyncAPI together with Avro schemas and the [ZenWaveSDK AsyncAPI Generator](/zenwave-sdk/plugins/asyncapi-generator) to build a complete event-driven shopping cart application.
 
 You will learn how to:
 
@@ -27,8 +147,7 @@ You will learn how to:
        />
 </a>
 
-
-## EDA-TransactionalOutbox-Modulith-JPA
+### EDA-TransactionalOutbox-Modulith-JPA
 
 Implementing a Transactional OutBox With AsyncAPI, SpringModulith and ZenWaveSDK.
 
@@ -48,30 +167,3 @@ Follow detailed instructions at /posts/TransactionalOutBoxWithAsyncAPIAndSpringM
        light="/posts/TransactionalOutBoxWithAsyncAPIAndSpringModulith/TransactionalOutBoxWithAsyncAPIAndSpringModulith-light.png"
        dark="/posts/TransactionalOutBoxWithAsyncAPIAndSpringModulith/TransactionalOutBoxWithAsyncAPIAndSpringModulith-dark.png"
 />
-
-
-## EDA-Playground-Online-Food-Delivery (Microservices)
-
-SpringBoot Microservices for a "Food Delivery Service" using OpenAPI and AsyncAPI for inter-service communication.
-
-https://github.com/EDALearn/EDA-Playground-Online-Food-Delivery
-
-<Image style={{float: 'left', height: 285}} src="https://github.com/EDALearn/EDA-Playground-Online-Food-Delivery/raw/main/models/diagrams/BoundedContexts.excalidraw.svg" />
-
-<Image style={{float: 'left', height: 285}} src="https://github.com/EDALearn/EDA-Playground-Online-Food-Delivery/raw/main/models/diagrams/CreateOrderChannels.excalidraw.svg" />
-
-
-<p style={{clear: 'both'}}>&nbsp;</p>
-
-## EDA-Playground-Online-Food-Delivery (Modulith)
-
-SpringBoot Modulith for a "Food Delivery Service" using Spring Modulith Events for inter-module communication.
-
-https://github.com/EDALearn/EDA-Modulith-Playground
-
-<Image style={{float: 'left', height: 285}} src="https://github.com/EDALearn/EDA-Modulith-Playground/raw/main/models/diagrams/BoundedContexts.excalidraw.svg" />
-
-<Image style={{float: 'left', height: 285}} src="https://github.com/EDALearn/EDA-Modulith-Playground/raw/main/models/diagrams/CreateOrderChannels.excalidraw.svg" />
-
-
-<p style={{clear: 'both'}}>&nbsp;</p>
