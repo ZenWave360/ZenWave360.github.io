@@ -29,6 +29,7 @@ Gaps in the current model and the changes to make:
 ## D2 · Regenerate and align (agent)
 - Regenerate the provider. Update the asyncapi + avro schemas in `apis/` and the `client/` consumer. Implement the rules in the service where the generator leaves stubs.
 - `mvn verify` passes for every module. The README run instructions still work (docker compose, Kafka, schema registry).
+- **Never hand-edit generator output** (openapi.yml, asyncapi.yml, avsc, generated code); no hand-maintained asyncapi.yml. If output is wrong: report it (generator-issues list), fix the generator if bug/missing feature, or apply an overlay (generation-time correction). Note `@inline` inputs intentionally behave differently.
 
 ## D3 · Tag
 - Commit, then create the zenwave-playground tag **`v20261205`**. The previous tag is `v20260120`.
@@ -41,6 +42,7 @@ Gaps in the current model and the changes to make:
   4. where the rules land (the LLM last mile)
   5. how to run
 - Keep the existing conceptual content (layers, aggregates, events), shortened.
+- Items modelling (D1 decision): the example uses `@json items CartItem[] {...}`. Document both options: `@json` embedded value objects (JSON column, used here) vs a `@OneToMany` relationship to an item entity. Explain when to pick each (JPA has no embedded arrays; aggregate boundary; querying lines).
 - Pin every `RemoteCode` URL to the D3 tag.
 - Update `asyncapi-shopping-cart.mdx` wherever its snippets or line ranges broke.
 

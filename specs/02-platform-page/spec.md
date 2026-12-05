@@ -4,11 +4,11 @@
 One page at `/zenwave-platform/` (nav label stays **"IDE"**). It reframes ZenWave Platform and gives the VSCode extension, which is released, the main weight.
 
 Page order:
-1. **Reframe (top).** The *architectural world model* is the main framing:
+1. **Domain model editor & visualizer.** ZDL/ZFL editing, previews and diagrams. These models are the SDD specs; link to `/docs/spec-driven-development/`.
+2. **Reframe (top).** The *architectural world model* is the main framing:
    - The architecture manifest **is** the world model.
    - The platform is how humans explore it: a remote architecture navigator, which is a sidebar panel in ZenWave for VSCode.
    - Agents get the same model through an API/CLI/MCP. It puts structured specs and API contracts in the context of coding agents as one connected graph of actions, events and state machines.
-2. **Domain model editor & visualizer.** ZDL/ZFL editing, previews and diagrams. These models are the SDD specs; link to `/docs/spec-driven-development/`.
 3. **ZenWave for VSCode.** Features, screenshot carousel (dark + light), install.
 4. **IntelliJ** at the end, marked secondary: it will not get feature parity.
 
