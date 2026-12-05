@@ -52,25 +52,13 @@ See [The Master YAML](https://ivangsa.com/articles/arcadia/011-master-yaml-archi
 
 ## The Place Order flow (ZFL)
 
-The flow is written in [ZFL, the ZenWave Flow Language](/docs/event-driven-design/zenwave-flow-language/). It lives in `arcadia-editions-architecture`, because it spans every bounded context. All four implementations follow this same flow.
+The flow is written in [ZFL, the ZenWave Flow Language](/docs/event-driven-design/zenwave-flow-language/). It lives in [`business-flows/place-order-flow.zfl`](https://github.com/arcadia-editions/arcadia-editions-architecture/blob/website-docs/2026-12/business-flows/place-order-flow.zfl) in `arcadia-editions-architecture`, because it spans every bounded context. All four implementations follow this same flow. Every snippet below links to the full file.
+
+A `view` joins the aggregates of one order across contexts. The flow rules below are stated against it:
 
 <RemoteCode
-  summary="business-flows/place-order-flow.zfl"
-  language="zfl" collapsed={true}
-  url="https://github.com/arcadia-editions/arcadia-editions-architecture/blob/website-docs/2026-12/business-flows/place-order-flow.zfl" />
-
-First, the systems: each one points to the ZDL model of a bounded context and lists the commands the flow uses.
-
-<RemoteCode
-  summary="place-order-flow.zfl: systems"
-  language="zfl" collapsed={false} visibleRange="5,40"
-  url="https://github.com/arcadia-editions/arcadia-editions-architecture/blob/website-docs/2026-12/business-flows/place-order-flow.zfl" />
-
-Then the rules. A `view` joins the aggregates of one order across contexts, and `rules` state, in natural language, what must hold for the flow as a whole. Each `@invariant` is a condition that is always true. The other rules are policies. The generator cannot turn these sentences into code, but they are precise enough for a coding agent to implement and test against. They are the last-mile spec for LLMs.
-
-<RemoteCode
-  summary="place-order-flow.zfl: view, @invariant and rules"
-  language="zfl" collapsed={false} visibleRange="72,100"
+  summary="place-order-flow.zfl: view"
+  language="zfl" collapsed={false} visibleRange="70,77"
   url="https://github.com/arcadia-editions/arcadia-editions-architecture/blob/website-docs/2026-12/business-flows/place-order-flow.zfl" />
 
 Each step is a policy: `when <event> do <command>`, with the service that owns the command and the events it can emit. Stock is reserved before any payment is attempted:
@@ -92,6 +80,28 @@ And every order ends in exactly one outcome:
 <RemoteCode
   summary="place-order-flow.zfl: end"
   language="zfl" collapsed={false} visibleRange="354,363"
+  url="https://github.com/arcadia-editions/arcadia-editions-architecture/blob/website-docs/2026-12/business-flows/place-order-flow.zfl" />
+
+### Flow rules and `@invariant`
+
+With the flow in place, `rules` state, in natural language, what must hold for the flow as a whole. Each `@invariant` is a condition over the `view` that is always true. The other rules are policies. The generator cannot turn these sentences into code, but they are precise enough for a coding agent to implement and test against. They are the last-mile spec for LLMs.
+
+<RemoteCode
+  summary="place-order-flow.zfl: @invariant and rules"
+  language="zfl" collapsed={false} visibleRange="79,100"
+  url="https://github.com/arcadia-editions/arcadia-editions-architecture/blob/website-docs/2026-12/business-flows/place-order-flow.zfl" />
+
+### Systems
+
+The `systems` block comes last because you do not write it by hand. Once the commands and events of the flow exist, the ZenWave plugins for IntelliJ and VS Code generate or update it from the `service` of each step (in IntelliJ: **Code > Organize ZFL Services**).
+
+The step that needs a human is the `@zdl(...)` annotation on each system: the path to the physical model file of that bounded context, so you can navigate from the flow to the model and the agents know where to write it. `@zdl(...)` accepts several values, for instance the ZDL model file(s) and the `.http` file of that system.
+
+{/* TODO(ivan): confirm the exact multi-value syntax and what the IDE does with the .http path; at website-docs/2026-12 the arcadia ZFL only uses one ZDL path per system. Example: @zdl("orders-checkout-api/domain-model.zdl", "orders-checkout-api/<file>.http") */}
+
+<RemoteCode
+  summary="place-order-flow.zfl: systems"
+  language="zfl" collapsed={false} visibleRange="5,40"
   url="https://github.com/arcadia-editions/arcadia-editions-architecture/blob/website-docs/2026-12/business-flows/place-order-flow.zfl" />
 
 ## Repository map
