@@ -16,6 +16,8 @@ import remarkGfm from 'remark-gfm';
 import remarkDirective from 'remark-directive';
 import remarkStringify from 'remark-stringify';
 import type { Root, RootContent, Code } from 'mdast';
+// @ts-ignore: shared .mjs helper, same cache keys as RemoteCode.astro
+import { transformGitHubUrl } from './remote-code-url.mjs';
 
 export interface RemoteCodeCacheEntry {
   content: string;
@@ -72,10 +74,7 @@ const LANG_ALIAS: Record<string, string> = {
 };
 
 export function githubRawUrl(url: string): string {
-  const match = url.match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/);
-  if (!match) return url;
-  const [, user, repo, ref, filePath] = match;
-  return `https://raw.githubusercontent.com/${user}/${repo}/refs/heads/${ref}/${filePath}`;
+  return transformGitHubUrl(url);
 }
 
 export function remoteCodeCacheKey(url: string, visibleRange?: string): string {
@@ -247,6 +246,20 @@ export const defaultComponentHandlers: Record<string, ComponentHandler> = {
     let node: MdNode = { type: 'image', url: ctx.absoluteUrl(src), alt, title: str(p.title) ?? null };
     if (str(p.href)) node = link(ctx.absoluteUrl(p.href as string), [node]);
     return ctx.inline ? [node] : [paragraph([node])];
+  },
+
+  // slides is a JS array literal; read src/caption pairs from its source text
+  ImageCarousel: (ctx) => {
+    const source = String(ctx.props.slides ?? '');
+    const out: MdNode[] = [];
+    for (const block of source.split(/\}\s*,?\s*(?=\{|\]|$)/)) {
+      const src = block.match(/\b(?:lightSrc|src|darkSrc)\s*:\s*(['"`])([^'"`]+)\1/)?.[2];
+      if (!src) continue;
+      const caption = block.match(/\bcaption\s*:\s*(['"`])((?:(?!\1).)*)\1/)?.[2] ?? '';
+      const alt = block.match(/\balt\s*:\s*(['"`])((?:(?!\1).)*)\1/)?.[2] ?? caption;
+      out.push(paragraph([{ type: 'image', url: ctx.absoluteUrl(src), alt, title: caption || null }]));
+    }
+    return out;
   },
 
   Tabs: (ctx) => ctx.children(),
