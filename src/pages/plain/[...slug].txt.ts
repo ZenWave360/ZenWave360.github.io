@@ -1,4 +1,4 @@
-// Legacy .txt twin: same content as /plain/<slug>.md, kept for existing links.
+// Legacy /plain/<slug>.txt twin (already public): same content as /<slug>.md, kept for existing links.
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { getPlainDocs, renderDocMarkdown, type DocEntry } from '../../utils/plain-docs';
 

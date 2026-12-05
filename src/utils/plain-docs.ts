@@ -3,7 +3,7 @@
  *
  *   getPlainDocs()            -> every docs page with its html/md URLs
  *   renderDocMarkdown(entry)  -> full .md page for a docs entry
- *   plainMarkdownPath(id)     -> /plain/<id>.md
+ *   plainMarkdownPath(id)     -> /<id>.md
  *   docsSidebarGroups()       -> docs grouped by Starlight sidebar section (for llms.txt)
  */
 import { getCollection, type CollectionEntry } from 'astro:content';
@@ -22,13 +22,13 @@ export interface PlainDoc {
   description?: string;
   /** Root-relative HTML path, e.g. /docs/zenwave-sdk/ */
   htmlPath: string;
-  /** Root-relative markdown path, e.g. /plain/docs/zenwave-sdk.md */
+  /** Root-relative markdown path, e.g. /docs/zenwave-sdk.md */
   mdPath: string;
 }
 
 const cleanId = (id: string) => id.replace(/^\/+|\/+$/g, '');
 
-export const plainMarkdownPath = (id: string) => `/plain/${cleanId(id)}.md`;
+export const plainMarkdownPath = (id: string) => `/${cleanId(id)}.md`;
 export const htmlPath = (id: string) => `/${cleanId(id)}/`;
 
 let plainDocsPromise: Promise<PlainDoc[]> | undefined;
