@@ -5,6 +5,7 @@ import ZenFooter from '../components/ZenFooter.astro';
 import ZenThemeProvider from '../components/ZenThemeProvider.astro';
 import ZenTopBar from '../components/ZenTopBar.astro';
 import '../styles/zenwave.css';
+import { socialImageUrl } from '../utils/social';
 
 const platformScreenshots = [
   {
@@ -253,6 +254,17 @@ const referenceCards = [
       name="description"
       content="Model your domain. Generate the boring parts. ZenWave SDK generates Spring Boot services, event adapters, tests and infrastructure from ZDL, OpenAPI and AsyncAPI."
     />
+    <meta property="og:title" content="ZenWave 360 | Model-driven development for Spring Boot" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={new URL('/', Astro.site).href} />
+    <meta
+      property="og:description"
+      content="Model your domain. Generate the boring parts. ZenWave SDK generates Spring Boot services, event adapters, tests and infrastructure from ZDL, OpenAPI and AsyncAPI."
+    />
+    <meta property="og:site_name" content="ZenWave 360" />
+    <meta property="og:image" content={socialImageUrl(Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={socialImageUrl(Astro.site)} />
     <ZenThemeProvider />
     <script
       data-goatcounter="https://zenwave360.goatcounter.com/count"

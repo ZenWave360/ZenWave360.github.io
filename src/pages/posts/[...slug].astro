@@ -17,7 +17,7 @@ const minutes = Math.max(1, Math.round((remarkPluginFrontmatter?.minutesRead || 
 const headings = allHeadings.filter((heading) => heading.depth === 2);
 ---
 
-<BlogLayout title={post.data.title} description={post.data.excerpt || post.data.description}>
+<BlogLayout title={post.data.title} description={post.data.excerpt || post.data.description} image={post.data.image} type="article">
   <main class="post">
     <article>
       <header>

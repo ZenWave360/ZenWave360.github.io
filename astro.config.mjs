@@ -11,12 +11,16 @@ import {
 } from './src/utils/code-highlighting.ts';
 import { remarkPlantUml } from './src/utils/remark-plantuml.ts';
 
+const SITE = 'https://www.zenwave360.io';
+// Default social card for Starlight pages (Starlight already emits twitter:card summary_large_image).
+const SOCIAL_IMAGE = `${SITE}/images/laptop-buddha.png`;
+
 const redirects = JSON.parse(
   readFileSync(new URL('./src/redirects.json', import.meta.url), 'utf-8'),
 );
 
 export default defineConfig({
-  site: 'https://www.zenwave360.io',
+  site: SITE,
   output: 'static',
   redirects,
   integrations: [
@@ -30,6 +34,8 @@ export default defineConfig({
       },
       favicon: '/zenwave-brand/zenwave-logo.svg',
       head: [
+        { tag: 'meta', attrs: { property: 'og:image', content: SOCIAL_IMAGE } },
+        { tag: 'meta', attrs: { name: 'twitter:image', content: SOCIAL_IMAGE } },
         {
           tag: 'script',
           attrs: {
