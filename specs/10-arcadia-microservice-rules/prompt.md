@@ -26,7 +26,7 @@ Steps for each repo:
 
 Then:
 
-8. In `arcadia-editions-architecture/zenwave-architecture.yml`, bump the `version` of each released service and of its artifacts to the new versions.
+8. In `arcadia-editions-architecture/zenwave-architecture.yml`, wait to validate that the `version` of each released service and of its artifacts to the new versions.
    - Validate the manifest the way the repo does it (see its README and scripts).
    - Commit, push, and move `website-docs/2026-12` in that repo too.
 9. In every repo you touched, check that `git ls-remote --tags origin website-docs/2026-12` matches `origin/main`.
