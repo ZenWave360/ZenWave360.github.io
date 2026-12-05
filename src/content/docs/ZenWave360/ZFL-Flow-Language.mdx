@@ -1,19 +1,28 @@
 ---
 title: "ZFL Flow Language"
 slug: "/docs/event-driven-design/zenwave-flow-language/"
+description: "ZFL describes a business flow across Bounded Contexts, the textual counterpart of an Event Storming board: starts, policies (when ... do ...), commands, calls and responses, outcomes, timers and end states, plus the flow's business rules in natural language. ZDL then describes each Bounded Context of the flow."
 ---
 
 import Quote from '../../../components/Quote.astro';
 import QuoteAuthor from '../../../components/QuoteAuthor.astro';
+import HumanOnly from '../../../components/HumanOnly.astro';
+import AgentSection from '../../../components/AgentSection.astro';
 
 # ZenWave Flow Language (ZFL)
 
 A domain specific language (DSL) for modeling business flows discovered with Event Storming.
 
+<HumanOnly>
+
+**For agents →** a compact, self-contained version of this page, generated on every build: [ZFL for agents](/docs/event-driven-design/zenwave-flow-language/for-agents/) ([Markdown](/docs/event-driven-design/zenwave-flow-language/for-agents.md)).
+
 <Quote>
     ZFL gives Event Storming findings a structured home: readable by humans, parseable by tools, and stable enough to version, review, search, and generate from.
     <QuoteAuthor>- ZenWave 360</QuoteAuthor>
 </Quote>
+
+</HumanOnly>
 
 ## Guide: How and Why to Use ZFL
 
@@ -25,6 +34,8 @@ Where ZDL describes the inside of a Bounded Context, ZFL describes the flow that
 
 ZFL is designed to be compact, readable, and precise enough for tooling. It works well when you want to keep the business story visible while also giving generators, agents, and architecture tools a machine-readable model.
 
+<HumanOnly>
+
 For a narrative walkthrough of translating an Event Storming board into ZFL, see [From Event Storming to ZFL](https://ivangsa.com/articles/arcadia/004-from-event-storming-to-zfl/).
 
 ### What Problems ZFL Solves
@@ -34,6 +45,8 @@ For a narrative walkthrough of translating an Event Storming board into ZFL, see
 - Keeping happy paths, failure paths, retries, compensations, and timeouts visible
 - Connecting flow steps to the systems and services that own them
 - Providing enough structure for downstream generation of ZDL models, AsyncAPI definitions, tests, documentation, and architecture views
+
+</HumanOnly>
 
 ### How ZFL Fits into a Real Project
 
@@ -110,32 +123,28 @@ when OrderCreated do authorizePayment {
 
 The left side is the trigger. The right side is the command. The body lists the service responsible for the work and the possible outcomes.
 
+<HumanOnly>
+
 ### Rules
 
-A flow can list the business rules it follows, in natural language, in one or more `rules` blocks. A block can name the aggregate its rules are about.
+A flow lists the business rules it follows in natural language, in `rules` blocks, and each step names the rules it applies with `@rules(...)`. See [Rules](#rules) below.
 
 ```zfl
 flow PlaceOrderFlow {
     rules (Order) {
+        @invariant noOversell "Stock is never oversold"
         minimumAmount "An order total must be at least 10 EUR"
-        stock-first "Stock is reserved before payment is taken"
     }
 
-    // starts, policies and end
+    @rules(minimumAmount)
+    when PlaceOrderRequested do placeOrder {
+        service OrdersCheckout.OrdersCheckoutService for (Order)
+        emits OrderPlaced
+    }
 }
 ```
 
-Rules are not policies. A policy (`when ... do ...`) links an event to a command; a rule states business logic that the flow must respect. A `rules` block can go anywhere inside the flow, and the aggregate in parentheses is optional; it is not checked against the flow's services.
-
-A `when ... do` or `do` block names the rules it applies with `@rules(...)`, which takes one or more rule names from the same flow. A rule name containing `-` is written quoted.
-
-```zfl
-@rules(minimumAmount, "stock-first")
-when PlaceOrderRequested do placeOrder {
-    service OrdersCheckout.OrdersCheckoutService for (Order)
-    emits OrderPlaced
-}
-```
+</HumanOnly>
 
 ### Branches
 
@@ -348,6 +357,8 @@ when OrderCreated do authorizePayment {
 }
 ```
 
+<HumanOnly>
+
 ## Complete Example
 
 This is a shortened version of the Arcadia Editions `PlaceOrderFlow`.
@@ -411,9 +422,15 @@ flow PlaceOrderFlow {
 }
 ```
 
+</HumanOnly>
+
+<HumanOnly>
+
 ## Grammar & Reference
 
 The sections below describe the ZFL language in detail. They are intended as a reference for syntax and structure, not as a step-by-step guide.
+
+</HumanOnly>
 
 ## File Structure
 
@@ -496,6 +513,21 @@ Annotations decorate systems, services, starts, policies, commands, fields, and 
 
 Annotation values can be simple values, arrays, objects, or key-value pairs depending on the annotation.
 
+<AgentSection name="annotations">
+
+| Annotation | On | Meaning |
+|---|---|---|
+| `@import("file.zfl")` | file | Imports another ZFL file. Goes at the top of the file. |
+| `@zdl("path/to/domain-model.zdl")` | system | The ZDL model that describes the system. |
+| `@actor(Name)` | start | Who starts the flow: a user role, an external system, `Scheduler`... |
+| `@time("...")` | start | Turns the start into a timer: when it fires, in words. See [Time-Based Policies](#time-based-policies). |
+| `@rules(ruleA, ruleB)` | `when ... do`, `do` | The [rules](#rules) the step applies. |
+| `@invariant` | rule | A rule that always holds. See [Rules](#rules). |
+| `@outcome("name")` | `emits`, `on` | Names a branch: `emits` lines with different outcomes are alternatives. See [Outcome Grouping](#outcome-grouping). |
+| `@compensates(command)` | `when ... do` | The step undoes the effect of that command. See [Compensations](#compensations). |
+
+</AgentSection>
+
 ## Comments
 
 ZFL supports standard comment styles:
@@ -551,21 +583,60 @@ An empty flow such as `flow Booking { }` is valid, so you can name a flow first 
 
 ## Rules
 
+<AgentSection name="rules">
+
+A flow lists the business rules it follows, in natural language, in one or more `rules` blocks. Rules are the part of the flow that no generator turns into code: the structure (policies, commands, events, calls) becomes ZDL models and generated code, and the rules are the spec that an LLM, or a developer, implements on top of it. The last mile.
+
 ```zfl
 rules [(<AggregateName>)] {
+    [<javadoc>]
+    [<annotation>*]
     [<ruleName> "<text>"]*
 }
 ```
 
-A rule name may contain `-`. The text is a string, on one line or several.
+- A `rules` block goes anywhere inside a `flow`, and a flow can have several.
+- The aggregate in parentheses is optional, and it is not checked against the flow's services. With it, a rule is also known by its qualified name, `Order.minimumAmount`.
+- A rule name may contain `-`. The text is a string, on one line or several.
+- A rule accepts a javadoc comment and any annotations. `@invariant` marks a rule that is always true for the flow, whatever step runs. A rule without it states what a step checks or does.
 
-A `when ... do` or `do` block lists the rules it applies with an annotation:
+Rules are not policies. A policy (`when ... do ...`) links an event to a command; a rule states business logic that the flow must respect.
+
+```zfl
+flow PlaceOrderFlow {
+    rules (Order) {
+        /** Checked by placeOrder, before any stock is reserved. */
+        minimumAmount "An order total must be at least 10 EUR"
+        stock-first "Stock is reserved before payment is taken"
+    }
+
+    rules {
+        @invariant neverChargedAndCancelled "An order is never both CANCELLED and with a CAPTURED Payment"
+    }
+
+    // starts, policies and end
+}
+```
+
+A `when ... do` or `do` block names the rules it applies with `@rules(...)`, which takes one or more rule names from the same flow:
 
 ```zfl
 @rules(<ruleName>[, <ruleName>]*)
 ```
 
-A rule name containing `-` is written quoted: `@rules("stock-first")`.
+A rule name containing `-` is written quoted: `@rules("stock-first")`. A qualified name such as `Order.minimumAmount` can be written unquoted. A name that the flow does not declare gives the warning `Flow 'PlaceOrderFlow' has no rule 'nope'.`
+
+```zfl
+@rules(minimumAmount, "stock-first")
+when PlaceOrderRequested do placeOrder {
+    service OrdersCheckout.OrdersCheckoutService for (Order)
+    emits OrderPlaced
+}
+```
+
+The [Arcadia Editions place-order flow](https://github.com/arcadia-editions/arcadia-editions-architecture/blob/website-docs/2026-12/business-flows/place-order-flow.zfl) opens with a block of `@invariant` rules over the whole order and a plain `rules` block with the decisions of the flow.
+
+</AgentSection>
 
 ## Starts
 
@@ -660,6 +731,28 @@ end {
 }
 ```
 
+## Editor Checks
+
+<AgentSection name="lint">
+
+The ZenWave editor checks ZFL as you type. These are the checks described on this page:
+
+| Severity | Message | When |
+|---|---|---|
+| error | `Action 'bookSlot' handles event 'SlotNotBookable' that is not a declared response of action 'checkBookingHolder'.` | an `on` names an event that the `call` before it does not declare as a response |
+| warning | `Action 'bookSlot' handles every response from action 'getBookingTerms', so subsequent lines are unreachable.` | the `on` lines cover every response of a call and more lines follow |
+| warning | `Flow 'Checkout' must define a 'completed' endOutcome.` | a flow without `end`, or without a `completed` outcome |
+| error | {/* TODO(ivan): exact message */} | an `end` outcome names an event that the flow does not declare |
+| warning | `Action 'reserveStock' is never triggered nor called.` | a `do` block that no `when ... do`, `call` or `on ... call` reaches |
+| warning | `Action 'bookSlot' does not declare a service.` | a command without a `service` line |
+| warning | `Flow 'PlaceOrderFlow' has no rule 'nope'.` | `@rules(...)` names a rule that the flow does not declare |
+
+The ZDL lint (see the [ZDL page](/docs/event-driven-design/zenwave-domain-language/)) checks ZDL files only, not ZFL.
+
+</AgentSection>
+
+<AgentSection name="modeling">
+
 ## Modeling Guidelines
 
 - Use past-tense names for events: `OrderCreated`, `PaymentCaptured`
@@ -684,8 +777,10 @@ The mapping is not purely mechanical, but the structure gives strong guidance:
 
 ZFL tells the story of the whole flow. ZDL describes each part in detail.
 
+</AgentSection>
+
 ## Grammar Source
 
 For code generators, programming agents, and tools that need the exact language syntax, the canonical grammar source is available in the ZenWave DSL repository:
 
-- [ZFL ANTLR grammar](https://github.com/ZenWave360/dsl-kotlin/blob/main/src/commonMain/antlr/io.zenwave360.language.antlr/Zfl.g4)
+- [ZFL ANTLR grammar](https://github.com/ZenWave360/dsl-kotlin/blob/v1.11.0/dsl-kotlin/src/commonMain/antlr/io.zenwave360.language.antlr/Zfl.g4) (dsl-kotlin v1.11.0)

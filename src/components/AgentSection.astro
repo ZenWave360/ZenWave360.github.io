@@ -1,0 +1,9 @@
+---
+// Marks a part of a language page that the generated "for agents" page moves to one of
+// its fixed sections (src/utils/for-agents.ts). Renders its children unchanged here.
+interface Props {
+  name: 'annotations' | 'rules' | 'modeling';
+}
+---
+
+<slot />

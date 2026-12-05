@@ -260,6 +260,9 @@ export const defaultComponentHandlers: Record<string, ComponentHandler> = {
   Quote: (ctx) => [{ type: 'blockquote', children: ctx.childBlocks() }],
   QuoteAuthor: (ctx) => (ctx.inline ? [{ type: 'emphasis', children: ctx.children() }] : ctx.children()),
   Orange: inlineWrapper('strong'),
+  // Language-page markers (see src/utils/for-agents.ts): transparent in regular twins.
+  HumanOnly: (ctx) => ctx.children(),
+  AgentSection: (ctx) => ctx.children(),
 
   // Lowercase HTML-ish JSX
   strong: inlineWrapper('strong'),

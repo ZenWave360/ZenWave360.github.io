@@ -1,23 +1,30 @@
 ---
 title: "ZDL Domain Language"
 slug: "/docs/event-driven-design/zenwave-domain-language/"
+description: "ZDL describes one DDD Bounded Context as code: aggregates, entities, services and commands, events, inputs and outputs, and business rules in natural language. ZenWave SDK generates the deterministic backend code from it; the rules and @invariants are the spec an LLM follows for the rest."
 ---
 
 import RemoteCode from '../../../components/RemoteCode.astro';
 import Image from '../../../components/Image.astro';
 import Quote from '../../../components/Quote.astro';
 import QuoteAuthor from '../../../components/QuoteAuthor.astro';
+import HumanOnly from '../../../components/HumanOnly.astro';
+import AgentSection from '../../../components/AgentSection.astro';
 
 # ZenWave Domain Language (ZDL)
 A domain specific language (DSL) for modeling Event-Driven microservices.
+
+<HumanOnly>
+
+**For agents →** a compact, self-contained version of this page, generated on every build: [ZDL for agents](/docs/event-driven-design/zenwave-domain-language/for-agents/) ([Markdown](/docs/event-driven-design/zenwave-domain-language/for-agents.md)).
 
 <Quote>
     Among all approaches to software development, Domain-Driven Design is the only one that focused on language as the key tool for a deep understanding of a given domain’s complexity.
     <QuoteAuthor>- Alberto Brandolini in Event Storming</QuoteAuthor>
 </Quote>
 
-
 ## Guide: How and Why to Use ZDL
+
 
 ### What is ZenWave Domain Language
 
@@ -49,6 +56,8 @@ And because it is designed to be machine-friendly, it can be converted into mult
 
 <Image alt="Domain Driven Design Feedback Loop" dark="/posts/ZenWave-360-Business-Domain-Modeling/ZenWave-360-DDD-Feedback-Loop-with-ZW-Products.dark.png" light="/posts/ZenWave-360-Business-Domain-Modeling/ZenWave-360-DDD-Feedback-Loop-with-ZW-Products.light.png" style={{marginTop: '15px'}} />
 
+</HumanOnly>
+
 ### Minimal Complete ZDL Example
 
 This example shows the smallest complete ZDL model that captures an aggregate, a command acting on it, and the domain event it emits.
@@ -70,7 +79,11 @@ event OrderPlaced {
 }
 ```
 
+<HumanOnly>
+
 ### Building a Domain Model Incrementally with ZDL
+
+The same model, one block at a time. Every block is described in detail in the [reference](#grammar--reference) below.
 
 #### Entities
 
@@ -147,10 +160,11 @@ relationship OneToMany {
 
 #### Rules
 
-Rules are business rules expressed in natural language. They can be associated with a particular aggregate and then referenced from service commands with the `@rules(ruleName)` annotation.
+Rules state, in natural language, the business logic that the generator cannot write: what must always be true (`@invariant`) and what each command must check or do. Commands name the rules they apply with `@rules(...)`. See [Rules](#rules) below.
 
 ```zdl
 rules (Order) {
+    @invariant atLeastOneItem "An Order always has at least one item"
     orderNumberUnique "orderNumber must be unique"
 }
 
@@ -174,33 +188,17 @@ aggregate OrderAggregate (Order) {
 
 #### Aggregate Lifecycle
 
-Aggregates can define a lifecycle block to model state machines:
+Aggregates and services can model a state machine with `@lifecycle` and `@transition`. See [Lifecycle and Transitions](#lifecycle-and-transitions) below.
 
-```zdl
-entity Order { }
+</HumanOnly>
 
-@lifecycle(field: status, initial = DRAFT)
-aggregate OrderAggregate (Order) {
-    @transition(from: DRAFT, to: PLACED)
-    placeOrder(PlaceOrderInput) withEvents OrderPlaced
-    @transition(from: [DRAFT, PLACED, PAID], to: CANCELLED)
-    cancelOrder(CancelOrderInput) withEvents OrderCancelled
-}
-```
-
-**Lifecycle constraints:**
-- `@lifecycle` annotation can be placed in the aggregate or roor entity
-- Single status `field` per aggregate
-- States must be defined in an enum
-- Commands specify allowed source states (`from`) and target state (`to`)
-- Multiple source states are allowed: `from: [DRAFT, PLACED, PAID]`
-- Commands automatically validate current state before execution
-
-**Important note:** `@transition` annotations can also be placed on service commands, in case you are not using rich domain aggregates.
+<HumanOnly>
 
 ## Grammar & Reference
 
 The sections below describe the ZDL language in detail. They are intended as a reference for syntax and structure, not as a step-by-step guide.
+
+</HumanOnly>
 
 
 ## File Structure
@@ -245,6 +243,8 @@ Contains the actual domain model declarations:
 [<entity> | <enum> | <aggregate> | <rules> | <service> | <input> | <output> | <event>]*
 ```
 
+<HumanOnly>
+
 <Image alt="ZenWave Domain Model Language - Blocks" src="/images/zdl-blocks.light.png" />
 
 The following <strong class="orange">Complete ZDL Examples</strong> demonstrate a full application with aggregates, REST API adapters, and domain event publishing:
@@ -254,6 +254,8 @@ The following <strong class="orange">Complete ZDL Examples</strong> demonstrate 
 
 <RemoteCode summary="ZenWave Models (.zdl)" collapsed={true} language="zdl"
             url="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/zenwave-jpa-baseline/zenwave-model.zdl" />
+
+</HumanOnly>
 
 ## Entities and Aggregates
 
@@ -291,9 +293,41 @@ entity ParkingLot {
 }
 ```
 
-SDK plugins interpret certain annotations for code generation:
-- `@extends` - Java class extension
-- `@copy` - Copy fields without inheritance
+<AgentSection name="annotations">
+
+ZDL accepts any annotation name: it is the SDK plugins that interpret them. These are the annotations that ZenWave SDK and these docs use.
+
+| Annotation | On | Meaning |
+|---|---|---|
+| `@aggregate` | entity | Aggregate root. It gets a repository, and services act on it. |
+| `@embedded` | entity | No id, no version and no repository: stored inside its owner (JPA embedded, MongoDB nested object). |
+| `@vo` | entity | Value object: no id, no version and no persistence annotations. |
+| `@auditing` | entity | Adds `createdDate`/`createdBy` and `lastModifiedDate`/`lastModifiedBy`. |
+| `@abstract` | entity | Abstract base of a class hierarchy. |
+| `@extends(Entity)` | entity | Extends another entity (Java class extension). |
+| `@copy(Type)` | entity, input, output, event | Copies the fields of another type, without inheritance. |
+| `@skip` | entity, enum | Not generated, e.g. a base type used only by `@copy`. |
+| `@input` | enum | Generates the enum in the input package. |
+| `@inline` | input | Expands the input fields into the parameters of the generated command method. |
+| `@json` | field | Field stored as JSON. |
+| `@transient` | field | Not persisted (`@Transient`). |
+| `@lifecycle(field: f, initial: S)` | aggregate, aggregate root entity | State machine over the enum field `f`, starting at `S`. See [Lifecycle and Transitions](#lifecycle-and-transitions). |
+| `@transition(from: S, to: T)` | command | Allowed source state(s) and target state. `from` may be a list, and is omitted on the creation command. |
+| `@rules(ruleA, ruleB)` | command | The [rules](#rules) the command applies. |
+| `@invariant` | rule | A rule that always holds. See [Rules](#rules). |
+| `@rest("/path")` | service | Base path of the REST adapter that exposes the service. |
+| `@get`, `@post`, `@put`, `@delete` `("/path")` | command | HTTP method and path of the command in that REST adapter. |
+| `@paginated` | command | The command returns a page of results. |
+| `@async("executorName")` | command | Generates an asynchronous method plus a `...Sync` one. |
+| `@fileupload`, `@filedownload("field")` | command | File upload or download over REST. |
+| `@asyncapi({ channel: "...", topic: "..." })` | event | Channel and topic the event is published to. |
+| `@asyncapi(api: XApi, channel: "...")` | command | Microservices: the command consumes an event from that channel of the `asyncapi client` API `XApi`. Omit `api` for an event of the same model. |
+| `@listener(zdl: XZdl, event: EventName)` | command | Modulith: the command consumes an in-process event of the `zdl client` model `XZdl`. Omit `zdl` for an event of the same model. |
+| `@calls(zdl: XZdl, command: Service.command)` | command | The command calls a command of another model synchronously and waits for its answer. Omit `zdl` for a command of the same model. |
+
+`@rest`, `@asyncapi` and the HTTP method annotations document how commands are exposed, and some plugins generate draft OpenAPI and AsyncAPI definitions from them. The API definitions remain the source of truth for the outside world.
+
+</AgentSection>
 
 ### Fields
 
@@ -493,6 +527,32 @@ aggregate DeliveryAggregate (Delivery) {
 }
 ```
 
+### Lifecycle and Transitions
+
+Aggregates can define a lifecycle to model a state machine:
+
+```zdl
+entity Order { }
+
+@lifecycle(field: status, initial: DRAFT)
+aggregate OrderAggregate (Order) {
+    @transition(from: DRAFT, to: PLACED)
+    placeOrder(PlaceOrderInput) withEvents OrderPlaced
+    @transition(from: [DRAFT, PLACED, PAID], to: CANCELLED)
+    cancelOrder(CancelOrderInput) withEvents OrderCancelled
+}
+```
+
+**Lifecycle constraints:**
+- `@lifecycle` annotation can be placed in the aggregate or in the aggregate root entity
+- Single status `field` per aggregate
+- States must be defined in an enum
+- Commands specify allowed source states (`from`) and target state (`to`)
+- Multiple source states are allowed: `from: [DRAFT, PLACED, PAID]`
+- Commands automatically validate current state before execution
+
+**Important note:** `@transition` annotations can also be placed on service commands, in case you are not using rich domain aggregates.
+
 ## Services and Commands
 
 Services and commands are used to describe the operations, beyond CRUD, that can be performed on your domain aggregates.
@@ -578,27 +638,11 @@ CRUD commands may emit any domain events.
 
 Command parameter type can be an aggregate entity or an input type. In some cases, and depending on configured settings, ZenWave SDK may generate input dtos even if entity types are used, following hexagonal/clean/onion architecture principles.
 
-### Business Rules
-
-Rules document business decisions in natural language. They can be associated with a particular aggregate and then referenced from service commands with the `@rules(ruleName, ...)` annotation, which takes one or more rule names. A rule name containing `-` is written quoted: `@rules("stock-first")`.
-
-```zdl
-rules (Customer) {
-  customerEmailUnique "Customer email must be unique"
-  customerMustBeAdult "Customers must be at least 18 years old"
-}
-
-service CustomerService for (Customer) {
-    @rules(customerEmailUnique, customerMustBeAdult)
-    createCustomer(Customer) Customer withEvents CustomerUpdated
-}
-```
-
 ### Inputs
 
 Inputs follow the same structure as entities, but they are not persistent. They belong to the outer ring/hexagon of your application, along with the Mappers. They are used to pass data to service commands.
 
-They can reference other entities and enums but not they other way around. They also support [nested entities](#nested-entities).
+They can reference other entities and enums but not the other way around. They also support [nested entities](#nested-entities).
 
 ```zdl
 input AttachmentFileInput {
@@ -610,18 +654,72 @@ input AttachmentFileInput {
 
 ### Outputs
 
-Outputs follow the same structure as entities, but they are not persistent. They belong to the outer ring/hexagon of your application, along with the Mappers. They are used to pass data to service commands.
+Outputs follow the same structure as entities, but they are not persistent. They belong to the outer ring/hexagon of your application, along with the Mappers. They are the data that service commands return.
 
-They can reference other entities, inputs and enums but not they other way around. They also support [nested entities](#nested-entities).
+They can reference other entities, inputs and enums but not the other way around. They also support [nested entities](#nested-entities).
 
 ```zdl
-input AttachmentFileOutput {
+output AttachmentFileOutput {
   customerOrderId Integer required
   name String required
   file Blob required
   mimetype AttachmentFileType required
 }
 ```
+
+## Rules
+
+<AgentSection name="rules">
+
+Rules are the business logic of the Bounded Context, written in natural language. They are the part of the spec that a code generator cannot write: ZenWave SDK generates the structure from the rest of the model (entities, services, commands, events, adapters, tests), and the rules are what an LLM, or a developer, implements on top of it. The last mile.
+
+```
+rules [(<aggregate>)] {
+  [<rule javadoc>]
+  [<rule annotation>*]
+  <rule name> <rule text>
+}
+```
+
+- `rules (Order) { ... }` holds the rules of one aggregate. Write it right after the aggregate root entity. The model also knows these rules by their qualified name, `Order.ruleName`.
+- `rules { ... }` holds rules that are not about a single aggregate: they span several aggregates, commands or the whole context.
+- A model can have any number of `rules` blocks.
+- A rule name may contain `-`.
+- The rule text is usually a string: `"..."` on one line or `"""..."""` across several lines. Numbers are valid too, as in `maxItems 10`.
+- A rule accepts a javadoc comment and annotations, like any other element. ZDL accepts any annotation on a rule.
+- `@invariant` marks a rule that is always true for the aggregate, whatever command runs. A rule without it states what a command checks or does.
+- `policies` is a deprecated alias of `rules`, and gives the warning `'policies' is deprecated, use 'rules'.`
+
+A service command names the rules it applies with `@rules(...)`, which takes one or more rule names. A rule name containing `-` is written quoted: `@rules("stock-first")`. A qualified name such as `Order.minimumAmount` can be written unquoted. A name that no `rules` block declares gives the warning `No rule 'nope' is declared.` `@policy(...)` is a deprecated alias of `@rules(...)`.
+
+```zdl
+@aggregate
+entity Order {
+    totalAmount BigDecimal required
+    status OrderStatus required
+}
+
+rules (Order) {
+    /** Recomputed on every change of the items. */
+    @invariant orderTotal "totalAmount equals the sum of quantity * unitPrice over all items, in the order's currency"
+    @invariant cancelledIsFinal "CANCELLED is terminal: no command takes an Order out of it"
+    minimumAmount "An order total must be at least 10 EUR"
+}
+
+rules {
+    reserveBeforePersist """startOrderCheckout reserves stock before persisting the Order:
+        all lines are reserved or none"""
+}
+
+service OrdersCheckoutService for (Order) {
+    @rules(minimumAmount, reserveBeforePersist)
+    startOrderCheckout(StartOrderCheckoutInput) Order withEvents [OrderCreated | StockUnavailable]
+}
+```
+
+The [Arcadia Editions models](https://github.com/arcadia-editions/arcadia-editions-modulith-api/tree/website-docs/2026-12) have a `rules (Aggregate)` block after each aggregate and a plain `rules` block for the rules across aggregates.
+
+</AgentSection>
 
 ## Domain Events
 
@@ -706,4 +804,4 @@ apis {
 
 For code generators, programming agents, and tools that need the exact language syntax, the canonical grammar source is available in the ZenWave DSL repository:
 
-- [ZDL ANTLR grammar](https://github.com/ZenWave360/dsl-kotlin/blob/main/src/commonMain/antlr/io.zenwave360.language.antlr/Zdl.g4)
+- [ZDL ANTLR grammar](https://github.com/ZenWave360/dsl-kotlin/blob/v1.11.0/dsl-kotlin/src/commonMain/antlr/io.zenwave360.language.antlr/Zdl.g4) (dsl-kotlin v1.11.0)
