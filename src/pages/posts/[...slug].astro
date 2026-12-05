@@ -11,17 +11,10 @@ export async function getStaticPaths() {
 }
 
 const { post } = Astro.props;
-const { Content, remarkPluginFrontmatter } = await render(post);
+const { Content, headings: allHeadings, remarkPluginFrontmatter } = await render(post);
 const minutes = Math.max(1, Math.round((remarkPluginFrontmatter?.minutesRead || post.body.split(/\s+/).length / 220)));
-const headings = [...post.body.matchAll(/^##\s+(.+)$/gm)].map((match) => {
-  const text = match[1].replace(/[#*_`]/g, '').trim();
-  const slug = text
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s-]/gu, '')
-    .trim()
-    .replace(/\s+/g, '-');
-  return { text, slug };
-});
+// use the rendered heading ids so TOC anchors match the page
+const headings = allHeadings.filter((heading) => heading.depth === 2);
 ---
 
 <BlogLayout title={post.data.title} description={post.data.excerpt || post.data.description}>
