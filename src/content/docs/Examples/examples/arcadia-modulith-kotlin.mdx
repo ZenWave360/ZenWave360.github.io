@@ -21,11 +21,81 @@ Source code: [arcadia-editions-modulith-service-kotlin](https://github.com/arcad
 | Mapping | MapStruct (via kapt) |
 | Formatting | Spotless + ktlint |
 
+## Modules
+
+One module per bounded context. Only `orders.checkout` exposes an API to the outside (REST, generated from OpenAPI). The other modules react to events published in-process, and three steps call another module directly (`startOrderCheckout`, `confirmOrder` and `expireReservation`). `catalog.products` is not part of the place-order flow. The arrows come from `@listener` and `@calls` in the models.
+
+```plantuml alt="Arcadia Editions modulith: modules, bounded contexts and how they talk"
+@startuml
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam defaultFontName sans-serif
+skinparam rectangle {
+  BackgroundColor #F9FAFB
+  BorderColor #1F2937
+}
+skinparam ArrowColor #4B5563
+left to right direction
+
+actor Customer
+rectangle "arcadia-editions-modulith-service-kotlin" as app #FFFFFF {
+  rectangle "module **orders.checkout**" as OC {
+    rectangle "Orders Checkout\n--\nOrder" as OCbc #E0F2FE
+  }
+  rectangle "module **catalog.inventory**" as CI {
+    rectangle "Catalog Inventory\n--\nStockReservation\nInventoryPosition" as CIbc #E0F2FE
+  }
+  rectangle "module **payments.processing**" as PP {
+    rectangle "Payments Processing\n--\nPayment" as PPbc #E0F2FE
+  }
+  rectangle "module **fulfillment.shipping**" as FS {
+    rectangle "Fulfillment Shipping\n--\nFulfillment" as FSbc #E0F2FE
+  }
+  rectangle "module **notifications.consumer**" as NC {
+    rectangle "Notifications Consumer\n--\nNotification" as NCbc #E0F2FE
+  }
+  rectangle "module **catalog.products**" as CP {
+    rectangle "Catalog Products\n--\nProduct" as CPbc #E0F2FE
+  }
+}
+
+Customer --> OC : REST API /orders
+OC --> CI : call: reserveStock,\nconfirmStockReservation
+CI --> PP : call: getPaymentStatus
+OC ..> PP : OrderCreated,\nOrderConfirmationRejected
+PP ..> OC : PaymentAuthorized
+CI ..> OC : StockReleased
+PP ..> CI : PaymentDeclined, PaymentRetryExhausted,\nPaymentVoided, PaymentVoidFailed
+OC ..> FS : OrderConfirmed,\nOrderCancelled
+PP ..> FS : PaymentCaptured
+FS ..> PP : FulfillmentScheduled,\nFulfillmentFailed
+PP ..> NC : PaymentCaptured
+OC ..> NC : StockUnavailable,\nOrderCancelled
+
+legend right
+  solid arrow: direct in-process call (@calls)
+  dotted arrow: in-process event (@listener)
+endlegend
+@enduml
+```
+
+
 ## Domain models
 
-The models are shared with the Java and Quarkus moduliths: one ZDL per bounded context in `arcadia-editions-modulith-api`. See the [Java page](/docs/examples/eda-examples/arcadia-modulith-java/#domain-models) for all of them.
+The models are shared with the Java and Quarkus moduliths: one ZDL per bounded context in `arcadia-editions-modulith-api`. See the [Java page](/docs/examples/eda-examples/arcadia-modulith-java/#all-the-models) for all of them.
 
-The `rules` and `@invariant`s are the part of the model the generator does not turn into code. They are the natural-language spec the coding agents implemented the behavior against:
+### The aggregate
+
+Start with the data. This is the `Order` aggregate of Orders Checkout, with its lifecycle:
+
+<RemoteCode
+  summary="orders-checkout-domain-model.zdl: Order aggregate"
+  language="zdl" collapsed={false} visibleRange="25,54"
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl" />
+
+### Its `rules` and `@invariant`
+
+The `rules` and `@invariant`s are the part of the model the generator does not turn into code. They are the natural-language spec the coding agents implemented the behavior against. These are the rules of `Order`:
 
 <RemoteCode
   summary="orders-checkout-domain-model.zdl: rules (Order)"
@@ -66,7 +136,7 @@ Compared to the Java modulith, the script imports the `kotlin-backend-applicatio
 ### Entities
 
 <CodeGeneration
-  text1="The Order aggregate in ZDL:"
+  text1="The Order aggregate shown above:"
   sourceTitle="orders-checkout-domain-model.zdl" sourceLanguage="zdl" sourceVisibleRange="25,54" sourceCollapsed={true}
   sourceUrl="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/orders-checkout-domain-model.zdl"
   text2="becomes a JPA data class, with @json fields mapped as JSON columns:"
