@@ -79,6 +79,7 @@ export default defineConfig({
             { label: 'Consuming Async Commands', link: '/docs/zenwave-sdk/consuming-async-commands/' },
             { label: 'Exposing a REST API', link: '/docs/zenwave-sdk/exposing-a-rest-api/' },
             { label: 'Customizing Generated Code', link: '/docs/zenwave-sdk/customizing-code/' },
+            { label: 'Build Your Own Customization', link: '/docs/build-your-own-customization/' },
           ],
         },
         {
