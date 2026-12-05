@@ -1,31 +1,27 @@
-import { getCollection } from 'astro:content';
+import type { APIRoute } from 'astro';
+import { docsSidebarGroups, SITE } from '../utils/plain-docs';
 
-export async function GET() {
-  const docs = await getCollection('docs');
-  const cleanSlug = (entry: { slug?: string; id?: string }) => (entry.slug ?? entry.id ?? '').replace(/^\/+|\/+$/g, '');
-  const interesting = docs
-    .filter((entry) => {
-      const slug = `/${cleanSlug(entry)}/`;
-      return slug.includes('/docs/examples/') || slug.includes('/zenwave-sdk/plugins/') || slug.includes('/docs/event-driven-design/');
-    })
-    .sort((a, b) => a.data.title.localeCompare(b.data.title));
+const oneLine = (value?: string) => (value ?? '').replace(/\s+/g, ' ').trim();
 
+export const GET: APIRoute = async () => {
+  const groups = await docsSidebarGroups();
   const lines = [
     '# ZenWave 360',
     '',
-    'DDD and API-First Modeling Tools for Modern Distributed Applications.',
+    '> DDD and API-First modeling tools for modern distributed applications. Model your domain, generate the boring parts, and use your domain models as specs.',
     '',
-    '## Documentation',
-    '',
-    ...interesting.map((entry) => `- [${entry.data.title}](https://www.zenwave360.io/${cleanSlug(entry)}/): ${entry.data.description ?? ''}`),
-    '',
-    '## Plain Text',
-    '',
-    ...interesting.map((entry) => `- [${entry.data.title} plain text](https://www.zenwave360.io/plain/${cleanSlug(entry)}.txt)`),
+    `Every docs page has a Markdown twin rendered from the same MDX source: append \`.md\` to \`${SITE}/plain/<page-path>\`. Links below point to those twins.`,
     '',
   ];
-
+  for (const group of groups) {
+    lines.push(`## ${group.label || 'Getting Started'}`, '');
+    for (const doc of group.docs) {
+      const description = oneLine(doc.description);
+      lines.push(`- [${oneLine(doc.title)}](${SITE}${doc.mdPath})${description ? `: ${description}` : ''}`);
+    }
+    lines.push('');
+  }
   return new Response(lines.join('\n'), {
     headers: { 'Content-Type': 'text/plain; charset=utf-8' },
   });
-}
+};
