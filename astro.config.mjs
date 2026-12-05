@@ -63,7 +63,7 @@ export default defineConfig({
             { label: 'Getting Started', link: '/docs/getting-started/' },
             { label: 'ZFL Flow Language', link: '/docs/event-driven-design/zenwave-flow-language/' },
             { label: 'ZDL Domain Language', link: '/docs/event-driven-design/zenwave-domain-language/' },
-            { label: 'Model-Driven Workflow', link: '/docs/ai-assisted-model-driven-development/' },
+            { label: 'Spec-Driven Development', link: '/docs/spec-driven-development/' },
           ],
         },
         {
