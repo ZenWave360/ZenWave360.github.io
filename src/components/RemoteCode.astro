@@ -1,5 +1,6 @@
 ---
 import cache from '../remote-code-cache.json';
+import { remoteCodeCacheKey, transformGitHubUrl } from '../utils/remote-code-url.mjs';
 import {
   customShikiLangAlias,
 } from '../utils/code-highlighting';
@@ -28,14 +29,6 @@ const {
   collapsed = false,
 } = Astro.props;
 
-function transformGitHubUrl(inputUrl?: string) {
-  if (!inputUrl) return inputUrl;
-  const match = inputUrl.match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/);
-  if (!match) return inputUrl;
-  const [, user, repo, branch, filePath] = match;
-  return `https://raw.githubusercontent.com/${user}/${repo}/refs/heads/${branch}/${filePath}`;
-}
-
 function sourceUrl(inputUrl?: string) {
   if (!inputUrl) return undefined;
   if (!visibleRange) return inputUrl;
@@ -57,7 +50,7 @@ function trimBlankEdgeLines(value: string) {
 const label = title || summary;
 const fetchUrl = transformGitHubUrl(url);
 const sourceHref = sourceUrl(url);
-const cacheKey = `${fetchUrl || ''}:${visibleRange || 'full'}`;
+const cacheKey = remoteCodeCacheKey(url, visibleRange);
 const cachedEntry = (cache as Record<string, { content: string; language?: string }>)[cacheKey];
 const cached = cachedEntry?.content;
 const rawDisplayContent = content || cached || `Remote code snapshot missing for ${cacheKey}. Run npm run sync:remote-code.`;
