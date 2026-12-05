@@ -21,7 +21,7 @@ It uses Spring Cloud Streams as default implementation, so it can connect to man
 
 And because everything is hidden behind interfaces we can encapsulate many Enterprise Integration Patterns:
 
-- Transactional Outbox: with MongoDB ChangeStreams, Plain SQL and Debezium SQL flavors
+- Transactional Outbox: with Spring Modulith, Plain SQL or a custom solution
 - Business DeadLetter Queues: allowing you to route different business Exceptions to different DeadLetter queues for non-retrayable errors.
 - Enterprise Envelope: when your organization uses a common Envelope for messages, you can still express your AsyncAPI definition in terms of your business payload.
 
@@ -82,8 +82,6 @@ You can use [API-First AsyncAPI Maven Plugin](/zenwave-sdk/plugins/asyncapi-spri
 ### [Exception Handling with Business Dead Letter Queue](/posts/ZenWave-AsyncAPI-Code-Generator/#exception-handling-with-business-dead-letter-queue)
 
 ### [Populating Headers at Runtime Automatically](/posts/ZenWave-AsyncAPI-Code-Generator/#populating-headers-at-runtime-automatically)
-
-### [Transactional Outbox with MongoDB ChangeStreams](/zenwave-sdk/plugins/asyncapi-spring-cloud-streams3/#transactional-outbox-pattern)
 
 
 ## AsyncAPI Conference On Tour Madrid 2023
