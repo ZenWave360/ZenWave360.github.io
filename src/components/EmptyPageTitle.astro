@@ -1,5 +1,6 @@
 ---
 // The migrated ZenWave pages already include their visible H1 in the MDX content.
+// Keeps Starlight's `_top` anchor (target of the TOC "Overview" link).
 // Only a small "View as Markdown" link to the page's plain twin is rendered here.
 import { hasPlainTwin, plainMarkdownPath } from '../utils/plain-docs';
 
@@ -7,6 +8,7 @@ const { id } = Astro.locals.starlightRoute;
 const markdownHref = (await hasPlainTwin(id)) ? plainMarkdownPath(id) : undefined;
 ---
 
+<span id="_top"></span>
 {markdownHref && (
   <p class="view-as-markdown not-content">
     <a href={markdownHref} type="text/markdown">View as Markdown</a>
