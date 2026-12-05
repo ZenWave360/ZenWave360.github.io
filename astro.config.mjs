@@ -147,7 +147,7 @@ export default defineConfig({
               ],
             },
             {
-              label: 'EDA Examples – Arcadia Editions',
+              label: 'EDA: Arcadia Editions',
               collapsed: true,
               items: [
                 { label: 'Overview', link: '/docs/examples/eda-examples/' },
@@ -170,7 +170,7 @@ export default defineConfig({
               ],
             },
             {
-              label: 'Other EDA Examples',
+              label: 'EDA Examples',
               collapsed: true,
               items: [
                 {
