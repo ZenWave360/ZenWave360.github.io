@@ -1,6 +1,7 @@
 {
   "/plugin/": "/zenwave-platform/",
   "/docs/": "/docs/zenwave-sdk/",
+  "/zenwave-sdk/": "/zenwave-sdk/plugins/",
   "/docs/examples/index/": "/docs/examples/eda-examples/",
   "/Event-Driven-Architectures/API-First-with-AsyncAPI/": "/posts/API-First-with-AsyncAPI-And-ZenWave-SDK/",
   "/Event-Driven-Architectures/AsyncAPI-Code-Generator/": "/posts/ZenWave-AsyncAPI-Code-Generator/",

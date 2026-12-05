@@ -84,6 +84,7 @@ export default defineConfig({
           label: 'SDK Plugins',
           collapsed: true,
           items: [
+            { label: 'Overview', link: '/zenwave-sdk/plugins/' },
             { label: 'AsyncAPI Generator for Java', link: '/zenwave-sdk/plugins/asyncapi-generator/' },
             { label: 'AsyncAPI JsonSchema2Pojo', link: '/zenwave-sdk/plugins/asyncapi-jsonschema2pojo/' },
             { label: '(A Better) Avro Schema Generator', link: '/zenwave-sdk/plugins/avro-schema-compiler/' },
