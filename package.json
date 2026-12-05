@@ -13,6 +13,7 @@
     "routes:old": "node scripts/inventory-old-routes.mjs",
     "routes:compare": "node scripts/compare-routes.mjs",
     "check:plain": "node scripts/check-plain-markdown.mjs",
+    "check:links": "node scripts/check-links.mjs",
     "sync:languages": "node scripts/sync-language-sidecars.mjs"
   },
   "dependencies": {
