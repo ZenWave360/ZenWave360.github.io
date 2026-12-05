@@ -3,122 +3,80 @@ title: "Backend Application"
 slug: "/docs/zenwave-sdk/backend-application/"
 ---
 
+import RemoteCode from '../../../components/RemoteCode.astro';
+import CodeGeneration from '../../../components/CodeGeneration.astro';
 import Image from '../../../components/Image.astro';
 import Quote from '../../../components/Quote.astro';
 import QuoteAuthor from '../../../components/QuoteAuthor.astro';
-import Orange from '../../../components/Orange.astro';
 
 # Developing a Backend Application with ZenWave SDK
-Converting your ZDL models into a Spring Boot/Spring Cloud backend application with ZenWave SDK.
+From a ZDL model to a Spring Boot backend: the generator writes the structure, the rules in the model guide the last mile.
 
 <Quote>
     The term 'model' has a dual meaning in DDD: it's a representation of a concept in the problem space and a representation of a concept in the solution space.
     <QuoteAuthor>- Eric Evans in Domain Driven Design</QuoteAuthor>
 </Quote>
 
-ZenWave Domain Model Language (ZDL) is a lightweight, developer-friendly DSL grounded in DDD and API-First principles. This DSL serves as an ubiquitous language, enabling teams to think, discuss, and collaborate effectively on software design... And then use a fully customizable set of plugins to generate all the boring staff that is already present in the model.
+ZenWave Domain Model Language (ZDL) describes a bounded context as code: aggregates, entities, services and commands, events, and business rules in natural language. ZenWave SDK plugins turn that model into a backend application. The generator writes the deterministic part: entities, repositories, service interfaces and scaffolding, mappers, API definitions, controllers and tests. The `rules` of the model are the spec for what the generator cannot write.
 
-ZenWave SDK plugins allows you to convert your ZDL models into a complete backend application through a series of customizable plugins.
+This page walks through a complete example, the **AsyncAPI Shopping Cart** of [zenwave-playground](https://github.com/ZenWave360/zenwave-playground/tree/v20261205/examples/asyncapi-shopping-cart) (tag `v20261205`):
 
-In this section we will guide you into the process of modeling your application into ZDL models and using ZenWave SDK plugins to generate the building blocks you can assemble to create your backend application.
+1. [The ZDL model, with rules](#1-the-model-zdl-with-rules)
+2. [The `.zw` script that runs the plugins, with overlays](#2-the-zw-script)
+3. [The generated code, layer by layer](#3-generated-code-layer-by-layer)
+4. [Where the rules land: the last mile](#4-where-the-rules-land-the-last-mile)
+5. [How to run it](#5-how-to-run)
+
+The [AsyncAPI Shopping Cart example page](/docs/examples/eda-examples/asyncapi-shopping-cart/) covers the Kafka and Avro side: the `apis` module and the `client` consumer.
 
 ## Project structure
 
-By default, ZenWaveSDK generates a complete SpringBoot backend application following industry best practices, with a minimal dependency set: Spring-Data JPA and MongoDB, SpringMVC, SpringCloudStreams, MapStruct and optional Lombok integration.
-
-It follows a pragmatic hexagonal/clean architecture with:
-- A central `core` package containing domain entities and aggregates
-- `inbound` (primary ports) and `outbound` (secondary ports) interfaces
-- and the internal `implementation` of `inbound` interfaces, which uses the `outbound` interfaces to interact with external services.
+By default ZenWave SDK generates a Spring Boot application with a minimal dependency set: Spring Data JPA or MongoDB, Spring MVC, Spring Cloud Stream, MapStruct and optional Lombok. The default layout is a pragmatic hexagonal architecture:
 
 ```
 📦 {{basePackage}}
    📦 adapters
-       └─ web
-       |  └─ RestControllers (spring mvc)
-       └─ events
-          └─ *EventListeners (spring-cloud-streams)
+       └─ web             RestControllers (spring mvc)
+       └─ events          *EventListeners (spring-cloud-streams)
    📦 core
-       ├─ 📦 domain
-       |     └─ (entities and aggregates)
-       ├─ 📦 inbound
-       |     ├─ dtos/
-       |     └─ ServiceInterface (inbound service interface)
-       ├─ 📦 outbound
-       |     ├─ mongodb
-       |     |  └─ *RepositoryInterface (spring-data interface)
-       |     └─ jpa
-       |        └─ *RepositoryInterface (spring-data interface)
+       ├─ 📦 domain       entities and aggregates
+       ├─ 📦 inbound      dtos/ and service interfaces (primary ports)
+       ├─ 📦 outbound     spring-data repository interfaces (secondary ports)
        └─ 📦 implementation
              ├─ mappers/
-             └─ ServiceImplementation (inbound service implementation)
-   📦 infrastructure
-     ├─ mongodb
-     |  └─ CustomRepositoryImpl (spring-data custom implementation)
-     └─ jpa
-        └─ CustomRepositoryImpl (spring-data custom implementation)
+             └─ service implementations
+   📦 infrastructure      custom repository implementations
 ```
 
-This is just the default project structure. You can choose from `CleanHexagonal`, `Layered`, `SimpleDomain`, `HexagonalArchitecture`, `CleanArchitecture` or create your own. See [Customizing Generated Code](/docs/zenwave-sdk/customizing-code/) for more details.
+You can choose another layout (`CleanHexagonal`, `Layered`, `SimpleDomain`, `HexagonalArchitecture`, `CleanArchitecture`) or create your own. See [Customizing Generated Code](/docs/zenwave-sdk/customizing-code/).
 
-## Start Modeling with ZDL
+The shopping cart is small, so it uses `SimpleDomainProjectLayout`: service, repository and controller in the base package, with `domain/`, `dtos/` and `mappers/` next to them.
 
-> You can find a full example of a ZenWave SDK generated application in the [Customer Master Data Service (JPA)](/docs/examples/ddd-examples/customer-address-jpa/) example.
+## 1. The model: ZDL with rules
 
-Depending on your particular use case you have different approaches to start modeling with ZDL:
+This is the whole model. The sections below go through it block by block.
 
-- <Orange>Entities and Aggregates:</Orange> Traditionally you would start your application modeling your data.
-- <Orange>Services and Commands:</Orange> You can also start modeling the external behaviour of your application, describing which endpoints it exposes and which commands it listens to.
-- <Orange>Events:</Orange> If you came from a big-picture exploratory Event-Storming you can start describing the events and the commands that trigger them.
+<RemoteCode
+  summary="shopping-cart/zenwave-model.zdl"
+  language="zdl" collapsed={true}
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/zenwave-model.zdl" />
 
-We will start with the first approach: describing the data model, then the behaviour and last the domain events emitted to outside world, but you can use any of the other two options to start modeling your application.
+You can start a model from any of three places:
 
-## Entities and Aggregates
+- **Entities and aggregates:** the data.
+- **Services and commands:** the behaviour, which endpoints the application exposes and which commands it listens to.
+- **Events:** if you come from an Event Storming session, the events and the commands that trigger them.
 
-So we start describing our data model with the `entity` keyword.
+### Aggregates and entities
 
-Adding some `fields` with `fieldName`, `fieldType`, `validations` and `javadoc comments`.
+<RemoteCode
+  summary="The ShoppingCart aggregate"
+  language="zdl" collapsed={false} visibleRange="11,31"
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/zenwave-model.zdl" />
 
-These javadoc comments can either precede the field definition on a separate line, typical Java convention, or be appended to the end of the line where the field is defined, which is a departure from the typical Java convention but is very handy for small comments.
+Fields have a name, a type, validations and javadoc comments. Types can be anything in `java.lang`, `java.math`, `java.time` or `java.util`, or another `entity` or `enum`, and arrays of those. Only [these field types](/docs/event-driven-design/zenwave-domain-language#fields) are tested.
 
-
-For field types, you can use any valid type in `java.lang`, `java.math.*`, `java.time.*` or `java.util.*`, or reference any other `entity` or `enum`. But only [these field types](/docs/event-driven-design/zenwave-domain-language#fields) were tested.
-
-Field types can also be **arrays** of the above types or references, but direct references and arrays only work with Mongodb, for JPA you will need to configure `OneToOne`, `ManyToOne`, `ManyToOne`, `ManyToMany`... relationships, and direct references will work only in places where JPA `@Embeddable` is allowed.
-
-
-```zdl
-@aggregate
-@auditing
-entity Customer {
-  firstName String required minlength(2) maxlength(250) /** first name javadoc comment */
-  lastName String required minlength(2) maxlength(250) /** last name javadoc comment */
-  email String required unique /** email javadoc comment */
-  phone String required
-  /**
-   * address is a direct reference, which only works in mongodb (not JPA)
-   */
-  addresses Address[]
-}
-
-@embedded
-entity Address {
-    identifier String required /** Description identifier for this Address */
-    street String required
-    city String
-    state String
-    zip String
-    type AddressType required /** address type is an enum */
-}
-
-enum AddressType {  HOME(1) /** home description */,  WORK(1) /** work description */ }
-```
-
-### Special annotations
-
-ZDL Language allows any annotation name on entities and fields, it's the job of ZenWave Plugins to interpret those annotations and generate code accordingly.
-
-The following annotations are special and will be interpreted by ZenWave SDK Backend Application Plugin in regard to entities and enums. They control aspects of generated code regarding persistence...
+Entity annotations control the persistence code that the Backend Application plugin generates:
 
 | **Annotation** | **Entity** | **Id/Version** | **createdDate/By** | **lastModifiedDate/By** | **Persistence** | **Repository** |
 |:---------------|------------|:---------------|:-------------------|:------------------------|:----------------|:---------------|
@@ -129,293 +87,319 @@ The following annotations are special and will be interpreted by ZenWave SDK Bac
 | **@skip**      | no         |                |                    |                         |                 |                |
 | **@abstract**  | yes        | no             |                    |                         |                 |                |
 
-The most important ones are `@aggregate`, `@embedded`, `@copy`, `@extends` and `@abstract`.
+- `@aggregate` marks the aggregate root. It gets a Spring Data repository, which is injected in the service implementation.
+- `@embedded` entities have no id, no version and no repository. `Money` is one: an amount and a currency, a value object.
+- `@auditing` adds `createdDate/By` and `lastModifiedDate/By`.
+- `@vo` generates a plain Java object, without id, version or persistence annotations.
+- `@naturalId` on `customerId` makes it the key that commands use with `@natural id`. The repository gets `findByCustomerId`.
+- `@copy(Entity)` copies the fields of another type and `@extends(Entity)` creates a class hierarchy. Use `@skip` on types that only exist to be copied, and `@transient` on fields that are not persisted.
 
-`@aggregate` marks an entity as an aggregate root. Aggregate entities will have Spring Data Repository interfaces generated for them, which will be included as dependencies in you Service Implementations.
+The aggregate root and the service commands that act on it form the aggregate: a cluster of objects that changes as one transactional unit and keeps its rules. The business logic lives in the service, not in the entities. Some call this an [Anemic Domain Model](https://en.wikipedia.org/wiki/Anemic_domain_model); we call it separation of concerns, and it works well for most microservices.
 
-`@embedded` entities do not contain id and version fields and will not have a Spring Data Repository interface generated for them.
+### Items: `@json` value objects or a `@OneToMany` entity
 
-For `@auditing` entities it will add **createdDate/By**, **lastModifiedDate/By** fields to the entity. Usually you will use this annotation in your aggregate root entities.
+A cart has lines. ZDL gives you two ways to model them with JPA, and the choice matters.
 
-With `@vo` it will generate a Java object without id, version and persistence annotations in the same package as persistent entities.
+**Option 1: `@json` embedded value objects** (what this example uses). The lines are an array of value objects declared inline, stored in one JSON column of the cart table:
 
-You can use `@skip` for entities you are just using to `@copy`properties.
+<CodeGeneration
+  sourceTitle="zenwave-model.zdl" sourceLanguage="zdl" sourceVisibleRange="20,27" sourceCollapsed={false}
+  sourceUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/zenwave-model.zdl"
+  text2="becomes a JSON column in the generated entity:"
+  outputTitle="domain/ShoppingCart.java" outputLanguage="java" outputVisibleRange="48,53" outputCollapsed={false}
+  outputUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/src/main/java/io/example/asyncapi/shoppingcart/domain/ShoppingCart.java"
+/>
 
-You can also reuse entity definitions or create a class hierarchy using `@copy` and `@extends` annotations, and mark some entities as `@abstract`.
+**Option 2: a `@OneToMany` relationship to an item entity.** The lines are entities with their own table, id and version, linked to the root with a `relationship`. The [Transactional Outbox example](https://github.com/ZenWave360/zenwave-playground/tree/v20261205/examples/transactional-outbox-modulith-jpa) has both options in one aggregate: `addresses` as `@json`, `paymentMethods` as `@OneToMany`:
 
-```zdl
-entity BaseEntity {
-    someField String
-}
+<CodeGeneration
+  sourceTitle="transactional-outbox-modulith-jpa/zenwave-model.zdl" sourceLanguage="zdl" sourceVisibleRange="23,45" sourceCollapsed={false}
+  sourceUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/zenwave-model.zdl"
+  text2="The relationship is cascaded from the aggregate root, with orphan removal:"
+  outputTitle="core/domain/Customer.java" outputLanguage="java" outputVisibleRange="52,62" outputCollapsed={false}
+  outputUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/src/main/java/io/zenwave360/example/core/domain/Customer.java"
+/>
 
-@copy(BaseEntity)
-entity EntityA {
-    // will contain all the fields from BaseEntity
-}
+How to pick one:
 
-@extend(BaseEntity)
-entity EntityB {
-    // will extend BaseEntity
-}
-```
+- **JPA has no embedded arrays.** An `@embedded` entity maps to JPA `@Embeddable`, which works for a single value (`total Money`) but not for a list. For a list you need either a JSON column (`@json`) or a relationship. With MongoDB the question does not exist: arrays of embedded entities are nested documents (see [MongoDB](/docs/zenwave-sdk/mongodb/)).
+- **The aggregate boundary.** `@json` lines are value objects: no identity, saved and loaded with the cart, always whole. The aggregate root is the only way to reach them. A `@OneToMany` item entity has its own id and table, which suits lines with their own identity or lifecycle. It is still part of the aggregate: it gets no repository, and persistence cascades from the root. See [Entities with JPA](/docs/zenwave-sdk/jpa/).
+- **Querying the lines.** A JSON column is read and written as a whole. Queries such as "every cart that contains sku X" need database-specific JSON functions. A `@OneToMany` table can be queried, indexed and joined like any other table. The JSON list also keeps the order of the lines; the generated `@OneToMany` is a `Set`.
 
-While `@extend` will create a class hierarchy, `@copy` will copy all the fields from the referenced entity into the current entity and can be used when you need to reuse fields in entities that belong to different packages (like domain, inputs, outputs and events)
+The cart's lines are small, have no identity beyond their `sku`, and are always read with the cart, so `@json` fits. Because the JSON column is one value, the service implementation replaces the list instead of changing a line in place.
 
-```zdl
-@skip
-entity BaseEntity {
-    someField String
-}
+### Lifecycle
 
-@copy(BaseEntity)
-input InputA {
-    // an input can not extend and entity because is not an accesible package
-}
-```
+`@lifecycle(field: status, initial: OPEN)` on the aggregate declares a state machine over the enum field `status`. Each command declares the transition it makes with `@transition(from: ..., to: ...)`: items can only change while the cart is `OPEN`, and checkout moves it to `CHECKED_OUT`. See [Lifecycle and Transitions](/docs/event-driven-design/zenwave-domain-language#lifecycle-and-transitions).
 
-Entity fields annotated with `@transient` will be annotated with the appropriate `@Transient` persistence annotation in the generated code.
+<RemoteCode
+  summary="ShoppingCartStatus"
+  language="zdl" collapsed={false} visibleRange="44,47"
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/zenwave-model.zdl" />
 
-## Services  Commands
+### Rules
 
-Services bundle together the operations that your aggregates expose to the outside world. They are the entry point to the core, innermost layer, or hexagon of your application.
+Rules state, in natural language, the business logic the generator cannot write. `@invariant` rules hold whatever command runs; the others say what a command checks or does. Commands name the rules they apply with `@rules(...)`.
 
-In a Domain-Driven Design (DDD) sense, is the combination of entities annotated with `@aggregate` and the associated service commands collectively what form an Aggregate. Encapsulating a cluster of domain objects that can be treated as a transactional single unit, ensuring consistency and enforcing business rules.
+<RemoteCode
+  summary="Rules of the ShoppingCart aggregate"
+  language="zdl" collapsed={false} visibleRange="33,42"
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/zenwave-model.zdl" />
 
-This combination is sometimes referred as the [Anemic Domain Model](https://en.wikipedia.org/wiki/Anemic_domain_model). We call it **Separation of Concerns**, clearly separating where data is defined and the business process you apply to it, and it works just fine for most microservice applications.
+Two rules settle design questions that are easy to get wrong:
 
-Services are still the only entry point for your aggregates functionality, and this programming model greatly simplifies how to interact with external dependencies such as persistence, APIs and publishing domain events to an external broker.
+- `createdOnFirstItem`: there is no "create cart" command. The first `addItem` of a customer creates the cart and emits `ShoppingCartCreated` before `ShoppingCartItemAdded`.
+- `readsHaveNoSideEffects`: reading a cart never creates one. An unknown customer gets a `404`.
 
-[Services Section](http://localhost:8000/docs/event-driven-design/zenwave-domain-language#services-and-commands) in ZDL Reference provides more details on the syntax. This section will provide you guidance on how to use them.
+See [Rules](/docs/event-driven-design/zenwave-domain-language#rules) in the ZDL reference.
 
-```zdl
-@aggregate
-entity Customer {
-}
+### Services and commands
 
-service CustomerService for (Customer) {
-  /* the following service method names and signatures will genereate CRUD operations */
-  createCustomer(Customer) Customer withEvents CustomerEvent
-  updateCustomer(id, Customer) Customer? withEvents CustomerEvent
-  deleteCustomer(id) withEvents CustomerEvent
-  getCustomer(id) Customer?
-  @paginated
-  listCustomers() Customer[]
-  /* this is will generate (almos) empty implementation placeholders for service and tests */
-  updateCustomerAddress(id, Address) Customer? withEvents CustomerEvent
-  // This will generate two methods: 'longRunningOperation' and 'longRunningOperationSync'
-  @async("executorName")
-  longRunningOperation(id) withEvents CustomerEvent
-}
-```
+Services group the commands that the aggregate exposes. They are the entry point to the core of the application.
 
-Service commands resemble but should not be confused wit java methods. They support only two types of parameters:
+<RemoteCode
+  summary="ShoppingCartService"
+  language="zdl" collapsed={false} visibleRange="56,103"
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/zenwave-model.zdl" />
 
-- **id**: the presence of this parameter specifies that this command operates on an aggregate entity instance with the given id.
-- **CommandInput**: it can point to an `entity` or `input` type, and it's used to pass data to the command.
+Commands look like Java methods but take only two kinds of parameters:
 
-`CommandOutput` can be any valid `entity` or `output` type, or be unspecified. If CommandOutput is an entity, it expresses that entity will be created or updated with the command input data. CommandOutput can be marked as `optional` with a `?` to express that the command may not return any output.
+- **id**: the command acts on an existing aggregate. `@natural id` uses the natural id (`customerId`) instead of the database id.
+- **CommandInput**: an `entity` or `input` with the command data. With `@inline`, the input fields become method parameters: `CartItemSku` turns into a `String sku` parameter, and in `CartItemQuantityUpdate` the simple field `sku` becomes a path param and the `quantity` input becomes the request body.
 
-`withEvents` is used to specify the domain events that will be published after the command is executed. It can be a single event, a space separated list of events or two or more alternative events.
+The return type can be an `entity` or `output`, optional with `?` (`ShoppingCart?` returns an `Optional`), or nothing. `withEvents` lists the events the command publishes: one, several, or alternatives in brackets, like `[ShoppingCartItemUpdated | ShoppingCartItemRemoved]` (updating to quantity 0 removes the line).
 
-```zdl
-service CustomerService for (Customer) {
-  someCustomerCommand(id, Customer) Customer? withEvents CustomerEvent [AlternativeCustomerEvent|AnotherCustomerEvent]
-}
-```
+Instead of entities, commands can take and return dedicated `input` and `output` types, holding only the data of one use case. If an entity is the command input, the generated code still copies it into the persistent entity with a MapStruct mapper.
 
-Java signature for `CommandInput` can be expanded using an `@inline` annotation in the `input` type definition:
+`@rest`, `@get`, `@post`, `@put` and `@delete` say how each command is exposed over HTTP. [ZDLToOpenAPIPlugin](/zenwave-sdk/plugins/zdl-to-openapi/) uses them to write the OpenAPI definition. The API definitions stay the source of truth for the outside world: the ZDL is a compact way to write them.
 
-```zdl
-@inline
-input CustomerFilter {
-    firstName String
-    lastName String
-    email String
-}
-
-service CustomerService for (Customer) {
-  @paginated
-  searchCustomers(CustomerFilter) Customer[]  // this will produce the following Java method signature:
-  // Page<Customer> searchCustomers(String firstName, String lastName, String email)
-}
-
-```
-
-## Inputs and Outputs
-
-You can directly use `entity` types as command parameters, or you can create specific `input` and `output` types for service commands parameters and return types.
-
-Using ZenWave SDK Backend Plugin option `inputDTOSuffix` to a non-empty string, it will automatically create an input class for your entities, copying all the fields from each entity.
-
-Also, if you use an `entity` as command parameter, and you don't set `inputDTOSuffix`, ZenWave SDK will still use a mapstruct mapper to copy parameter fields into persistent entity. So you are always in control of how you map your input data into your persistent entities.
-
-```javascript
-@Transactional
-public Customer createCustomer(Customer input) {
-    log.debug("Request to save Customer: {}", input);
-    // Customer parameter is an entity, but it will be copied into a persistent entity here
-    var customer = customerServiceMapper.update(new Customer(), input);
-    customer = customerRepository.save(customer);
-    return customer;
-}
-```
-
-If you need bigger flexibility you can just create your own `input` and `output` types.
-
-```zdl
-input CustomerInput {
-    firstName String required minlength(2) maxlength(250)
-    lastName String required minlength(2) maxlength(250)
-    email String required unique
-    phone String required
-}
-
-output CustomerOutput {
-    firstName String required minlength(2) maxlength(250)
-    lastName String required minlength(2) maxlength(250)
-    email String required unique
-    phone String required
-}
-```
-
-If you need to create an enum in the input package, you can use the `@input` annotation.
-
-```zdl
-@input // this will create an enum in the input package
-enum CustomerStatusInput { ACTIVE, INACTIVE }
-```
-
-## Exposing your Services to Outside World
-
-Your services represent the core of your application and are not exposed by default to the outside world, through adapters or primary ports.
-
-ZenWave proposed architecture is to use API-First to describe your adapters and primary ports interface.
-
-You can still annotate your Service Commands with `@rest` and `@asyncapi`annotations for two different purposes:
-
-1. Document how each service command will be exposed to the outside world.
-2. Generate draft versions of AsyncAPI and OpenAPI from your ZDL models. Then you can generate code from those API-First specifications using ZenWave AsyncAPI and OpenAPI Plugins.
-
-ZDL Language is very compact and concise for this, but remember that API-First definitions are the source of truth for outside communication.
-
-With [ZDLToAsyncAPIPlugin](/zenwave-sdk/plugins/zdl-to-asyncapi/) and [ZDLToOpenAPIPlugin](/zenwave-sdk/plugins/zdl-to-openapi/) plugins you can create complete draft versions of AsyncAPI and OpenAPI specifications from your annotated Services and Events.
-
-```zdl
-/**
- * Customer Service annotated for REST and AsyncAPI serves two purposes:
- *   1. Document how each service command will be exposed to the outside world.
- *   2. Generate draft versions of AsyncAPI and OpenAPI from your ZDL models.
- */
-@rest("/customers")
-service CustomerService for (Customer) {
-    @post
-    createCustomer(Customer) Customer withEvents CustomerEvent
-    @put("/{customerId}")
-    updateCustomer(id, Customer) Customer? withEvents CustomerEvent
-    @put("/{customerId}/address/{identifier}")
-    updateCustomerAddress(id, AddressInput) Customer? withEvents CustomerEvent CustomerAddressUpdated
-    @delete("/{customerId}")
-    deleteCustomer(id) withEvents CustomerEvent
-    @get("/{customerId}")
-    getCustomer(id) Customer?
-    @get({params: {search: "string"}}) @paginated
-    listCustomers() Customer[]
-}
-
-@skip // skip generating this domain enum, it will genereate by asyncapi code generator.
-enum EventType {  CREATED(1),  UPDATED(1),  DELETED(1) }
-
-@asyncapi({channel: "CustomerEventsChannel", topic: "customer.events"})
-event CustomerEvent {
-    customerId String
-    eventType EventType
-    customer Customer
-}
-
-@asyncapi({channel: "CustomerAddressEventsChannel", topic: "customer.address-events"})
-event CustomerAddressUpdated {
-    customerId String
-    addressDescription String
-    originalAddress Address
-    newAddress Address
-}
-```
-
-See [Producing Domain Events](/docs/zenwave-sdk/producing-domain-events), [Consuming Async Commands and Events](/docs/zenwave-sdk/consuming-async-commands) and [Exposing a REST API](/docs/zenwave-sdk/exposing-a-rest-api) for specific details on how to use ZenWave SDK Plugins to generate code for your adapters and primary ports.
-
-## Events
-
-Events carry the information about relevant changes in your bounded context. They are meant to be published to outside world and documented through and API-First specification like AsyncAPI.
-
-ZenWave SDK Backend Plugin can generate the code for publishing events as part of your service commands, but it does not generate code for the events data structures, event data models will be generated by ZenWave AsyncAPI Plugins.
-
-AsyncAPI definitions are the source of truth for outside communication, still ZDL events work as a very compact and concise IDL to generate your AsyncAPI definition.
-
-For instance the following definition will generate an AsyncAPI definition with:
-
-```zdl
-@asyncapi({channel: "OrderUpdatesChannel", topic: "orders.order_updates"})
-event OrderStatusUpdated {
-    id String
-    dateTime Instant required
-    status OrderStatus required
-    previousStatus OrderStatus
-}
-```
-- An `schema` named `OrderStatusUpdated` with a `payload` containing the `id`, `dateTime`, `status` and `previousStatus` fields.
-- A `message` named `OrderStatusUpdatedMessage` pointing to `OrderStatusUpdated` schema.
-- An a `Channel` named `OrderUpdatesChannel` containing a reference to the `OrderStatusUpdatedMessage` message.
-- It also will generate an `Operation` named `onOrderStatusUpdated` with and action `send`to the `OrderUpdatesChannel` channel.
-
-This is as a compact format as it can get!! Saving you a lot of typing and giving you very concise representation of your events.
-
-NOTE: you still need to add this event to a serviceCommand to generate the asyncapi definition for it.
-
-```zdl
-service OrdersService for (CustomerOrder) {
-    // only emited events will be included in the asyncapi definition
-    updateOrder(id, CustomerOrderInput) CustomerOrder withEvents OrderStatusUpdated
-}
-```
-
-## Including Event Publishing Code
-
-Because this depends on ZenWave AsyncAPI Plugins naming conventions, you need to explicitly set `includeEmitEventsImplementation` to `true` in ZenWave SDK Backend Plugin option to include event publishing code in your core services.
-
-```javascript
-// This will only be generated if includeEmitEventsImplementation is set to true
-private final EventsMapper eventsMapper = EventsMapper.INSTANCE;
-private final ICustomerEventsProducer eventsProducer;
-
-@Transactional
-public Customer createCustomer(Customer input) {
-    log.debug("Request to save Customer: {}", input);
-    var customer = customerServiceMapper.update(new Customer(), input);
-    customer = customerRepository.save(customer);
-    // This will only be generated if includeEmitEventsImplementation is set to true
-    var customerEvent = eventsMapper.asCustomerEvent(customer);
-    eventsProducer.onCustomerEvent(customerEvent);
-    return customer;
-}
-```
-
-
-## Generating Code with CLI or IntelliJ Plugin
-
-Now you can ZenWave SDK [BackendApplicationDefaultPlugin](/zenwave-sdk/plugins/backend-application-default/) plugin to generate your backend application.
-
-From the command line using JBang:
+### Events
+
+Events carry the relevant changes of the bounded context to the outside world. `@asyncapi` sets the channel, the topic and the message key:
+
+<RemoteCode
+  summary="Domain events"
+  language="zdl" collapsed={false} visibleRange="105,140"
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/zenwave-model.zdl" />
+
+[ZDLToAsyncAPIPlugin](/zenwave-sdk/plugins/zdl-to-asyncapi/) writes an AsyncAPI definition from them: one schema, one message and one `send` operation (`onShoppingCartCreated`, ...) per event, all on `ShoppingCartChannel`. Only events that some command emits with `withEvents` are included. All events share one topic and `customerId` as key, so the events of one cart stay in order.
+
+The Backend Application plugin does not generate the event classes. The [AsyncAPI generator](/zenwave-sdk/plugins/asyncapi-generator/) does, from the AsyncAPI definition. The service implementation calls the generated producer; `includeEmitEventsImplementation` (default `true`) controls that.
+
+## 2. The `.zw` script
+
+`zenwave-scripts.zw` lists the plugins that generate the application from the model, with their options:
+
+<RemoteCode
+  summary="shopping-cart/zenwave-scripts.zw"
+  language="zdl" collapsed={false}
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/zenwave-scripts.zw" />
+
+| Plugin | Writes |
+|---|---|
+| [ZDLToAsyncAPIPlugin](/zenwave-sdk/plugins/zdl-to-asyncapi/) | `apis/asyncapi.yml` and the Avro schemas in `apis/avro/` |
+| [ZDLToOpenAPIPlugin](/zenwave-sdk/plugins/zdl-to-openapi/) | `src/main/resources/public/apis/openapi.yml` |
+| [BackendApplicationDefaultPlugin](/zenwave-sdk/plugins/backend-application-default/) | entities, repository, service interface and implementation, mappers, in-memory test infrastructure and tests |
+| [OpenAPIControllersPlugin](/zenwave-sdk/plugins/openapi-controllers/) | the REST controller that implements the interface generated from `openapi.yml` |
+| [SpringWebTestClientPlugin](/zenwave-sdk/plugins/openapi-spring-webtestclient/) | API integration tests |
+
+Run each plugin with JBang, for example the backend:
 
 ```bash
-jbang zw -p BackendApplicationDefaultPlugin \
-    zdlFile=orders.zdl \
-    basePackage="io.zenwave360.example.orders" \
-    persistence=mongodb \
-    useLombok=true \
-    includeEmitEventsImplementation=true \
-    targetFolder="modules/orders"
+jbang zw -p BackendApplicationDefaultPlugin zdlFile=zenwave-model.zdl useLombok=true --force
 ```
 
-Or using ZenWave Model Editor in IntelliJ IDEA:
+Or from the [ZenWave Model Editor](/zenwave-platform/) in IntelliJ IDEA:
 
 <Image alt="ZenWave SDK Backend Generation with IntelliJ Plugins"  src="/images/SDK-Backend-IntelliJ-Plugins.png" />
+
+### Overlays: fixing generator output without editing it
+
+Generated files are never edited by hand. When the output is wrong, the fix goes to the model, to a plugin option, or to an [OpenAPI Overlay](https://spec.openapis.org/overlay/latest.html) that the plugin applies at generation time. This example has two:
+
+<RemoteCode
+  summary="shopping-cart/openapi-overlay.yml: 404/409 responses, which ZDL cannot declare"
+  language="yaml" collapsed={true}
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/openapi-overlay.yml" />
+
+<RemoteCode
+  summary="shopping-cart/asyncapi-overlay.yml: operation messages and ce-id header"
+  language="yaml" collapsed={true}
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/asyncapi-overlay.yml" />
+
+[GENERATOR-ISSUES.md](https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/GENERATOR-ISSUES.md) lists each gap, with a repro and its workaround. That way the generated code stays reproducible: regenerate, and you get the same files.
+
+## 3. Generated code, layer by layer
+
+### Domain entity
+
+<CodeGeneration
+  text1="The ShoppingCart aggregate:"
+  sourceTitle="zenwave-model.zdl" sourceLanguage="zdl" sourceVisibleRange="11,31" sourceCollapsed={true}
+  sourceUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/zenwave-model.zdl"
+  text2="becomes a JPA entity with validation, the natural id, the embedded Money total, the JSON items column and auditing fields:"
+  outputTitle="domain/ShoppingCart.java" outputLanguage="java" outputVisibleRange="20,81" outputCollapsed={true}
+  outputUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/src/main/java/io/example/asyncapi/shoppingcart/domain/ShoppingCart.java"
+/>
+
+### Lifecycle guards
+
+<CodeGeneration
+  text1="The @transition of each command:"
+  sourceTitle="zenwave-model.zdl" sourceLanguage="zdl" sourceVisibleRange="95,98" sourceCollapsed={false}
+  sourceUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/zenwave-model.zdl"
+  text2="becomes a guard per command. A command from the wrong state throws InvalidStateTransitionException:"
+  outputTitle="domain/ShoppingCartTransitions.java" outputLanguage="java" outputVisibleRange="5,39" outputCollapsed={false}
+  outputUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/src/main/java/io/example/asyncapi/shoppingcart/domain/ShoppingCartTransitions.java"
+/>
+
+### Repository
+
+The `@aggregate` gets a Spring Data repository. `@naturalId customerId` adds `findByCustomerId`:
+
+<RemoteCode
+  summary="ShoppingCartRepository.java"
+  language="java" collapsed={false} visibleRange="13,17"
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/src/main/java/io/example/asyncapi/shoppingcart/ShoppingCartRepository.java" />
+
+### Service interface: the rules travel with the code
+
+<CodeGeneration
+  text1="A command with @rules:"
+  sourceTitle="zenwave-model.zdl" sourceLanguage="zdl" sourceVisibleRange="80,83" sourceCollapsed={false}
+  sourceUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/zenwave-model.zdl"
+  text2="becomes a method of the inbound service port, with the text of each rule and the events in its javadoc:"
+  outputTitle="ShoppingCartService.java" outputLanguage="java" outputVisibleRange="20,30" outputCollapsed={false}
+  outputUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/src/main/java/io/example/asyncapi/shoppingcart/ShoppingCartService.java"
+/>
+
+Whoever implements the method, a developer or an LLM, finds the spec right there.
+
+### REST API: OpenAPI and controller
+
+<CodeGeneration
+  text1="The checkout command:"
+  sourceTitle="zenwave-model.zdl" sourceLanguage="zdl" sourceVisibleRange="95,98" sourceCollapsed={false}
+  sourceUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/zenwave-model.zdl"
+  text2="becomes a POST operation in openapi.yml. The 200 status comes from the model; the 404 and 409 responses come from the overlay:"
+  outputTitle="openapi.yml" outputLanguage="yaml" outputVisibleRange="149,172" outputCollapsed={false}
+  outputUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/src/main/resources/public/apis/openapi.yml"
+/>
+
+The `openapi-generator-maven-plugin` generates the `ShoppingCartApi` interface and DTOs at build time. `OpenAPIControllersPlugin` writes the controller that implements it: map the DTO, call the service, map the result. `loadShoppingCart` returns `ShoppingCart?`, so the controller answers `404` when the `Optional` is empty:
+
+<RemoteCode
+  summary="ShoppingCartApiController.java"
+  language="java" collapsed={false} visibleRange="52,97"
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/src/main/java/io/example/asyncapi/shoppingcart/ShoppingCartApiController.java" />
+
+### Events: AsyncAPI, Avro and the producer
+
+<CodeGeneration
+  text1="The ShoppingCartCheckedOut event:"
+  sourceTitle="zenwave-model.zdl" sourceLanguage="zdl" sourceVisibleRange="133,140" sourceCollapsed={false}
+  sourceUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/zenwave-model.zdl"
+  text2="becomes an Avro schema, referenced from asyncapi.yml:"
+  outputTitle="apis/avro/ShoppingCartCheckedOut.avsc" outputLanguage="json" outputCollapsed={false}
+  outputUrl="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/apis/avro/ShoppingCartCheckedOut.avsc"
+/>
+
+<RemoteCode
+  summary="apis/asyncapi.yml: one send operation per event"
+  language="yaml" collapsed={true} visibleRange="26,66"
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/apis/asyncapi.yml" />
+
+At build time, `zenwave-sdk-maven-plugin` runs the AsyncAPI generator on that definition. It writes the Avro classes, the `ShoppingCartEventsProducer` interface, its Spring implementation, and an in-memory implementation for tests. That code lives in `target/generated-sources` and is not versioned:
+
+<RemoteCode
+  summary="shopping-cart/pom.xml: AsyncAPI generator"
+  language="xml" collapsed={true} visibleRange="65,110"
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/pom.xml" />
+
+### Tests
+
+`BackendApplicationDefaultPlugin` also writes the test infrastructure: in-memory repositories, a `ServicesInMemoryConfig` that wires the services with them and with the in-memory events producer, test data, and a test class per service. `SpringWebTestClientPlugin` writes the API integration tests. The service tests run without a database or Kafka, and check the captured events:
+
+<RemoteCode
+  summary="ShoppingCartServiceTest.java: rule createdOnFirstItem"
+  language="java" collapsed={false} visibleRange="92,110"
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/src/test/java/io/example/asyncapi/shoppingcart/ShoppingCartServiceTest.java" />
+
+## 4. Where the rules land: the last mile
+
+The generator writes the service implementation with its dependencies (repository, mappers, events producer) and a body for each command. It cannot write what the rules say. That part, the last mile, is hand-written in `ShoppingCartServiceImpl`: in this example an LLM agent wrote it from the `rules` and the javadoc of the service interface. Each rule is marked with a comment where it is applied.
+
+`addItem` applies `createdOnFirstItem`, `checkedOutIsFinal` (through the generated transition guard), `cartTotal`, `onePerProduct` and `quantityBounds`, and emits the events in order:
+
+<RemoteCode
+  summary="ShoppingCartServiceImpl.java: addItem"
+  language="java" collapsed={false} visibleRange="39,77"
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/src/main/java/io/example/asyncapi/shoppingcart/ShoppingCartServiceImpl.java" />
+
+`checkoutShoppingCart` applies `nonEmptyCheckout` and `checkoutData`:
+
+<RemoteCode
+  summary="ShoppingCartServiceImpl.java: checkoutShoppingCart"
+  language="java" collapsed={false} visibleRange="128,147"
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/src/main/java/io/example/asyncapi/shoppingcart/ShoppingCartServiceImpl.java" />
+
+The `cartTotal` invariant is recalculated after every change. An empty cart keeps a zero total in its currency:
+
+<RemoteCode
+  summary="ShoppingCartServiceImpl.java: rule cartTotal"
+  language="java" collapsed={true} visibleRange="194,206"
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/src/main/java/io/example/asyncapi/shoppingcart/ShoppingCartServiceImpl.java" />
+
+A broken rule throws `CartRuleViolationException`, and a command on a checked-out cart throws `InvalidStateTransitionException`. Both are `IllegalStateException`s, which `WebExceptionsTranslator` turns into `409`. An unknown cart or line throws `NoSuchElementException`, which becomes `404`:
+
+<RemoteCode
+  summary="WebExceptionsTranslator.java"
+  language="java" collapsed={true} visibleRange="19,31"
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/src/main/java/io/example/asyncapi/config/WebExceptionsTranslator.java" />
+
+The tests in `ShoppingCartServiceTest` follow the same idea: one test per rule.
+
+Note that `BackendApplicationDefaultPlugin` with `--force` overwrites the service implementation and its tests. After regenerating, keep the hand-written versions.
+
+## 5. How to run
+
+You need JDK 25+, Maven 3.8+ and Docker Compose. From the `examples/asyncapi-shopping-cart` folder:
+
+```bash
+# install the AsyncAPI+Avro definitions in your local Maven repository
+mvn clean install -f apis/pom.xml
+# start Kafka, Schema Registry and PostgreSQL
+docker-compose -f shopping-cart/docker-compose.yml up -d
+# start the provider
+mvn clean spring-boot:run -f shopping-cart/pom.xml
+```
+
+Open `http://localhost:8080/swagger-ui/index.html` (Basic Authentication `admin`/`password`), or use `curl`:
+
+```bash
+# the first item creates the cart (ShoppingCartCreated + ShoppingCartItemAdded)
+curl -u admin:password -H 'Content-Type: application/json' -X POST http://localhost:8080/api/shopping-cart/7/items \
+  -d '{"sku": "sku-1", "name": "Item Name", "quantity": 2, "unitPrice": {"amount": 10.00, "currency": "EUR"}}'
+# set the quantity; 0 removes the line
+curl -u admin:password -H 'Content-Type: application/json' -X PUT http://localhost:8080/api/shopping-cart/7/items/sku-1 \
+  -d '{"quantity": 3}'
+curl -u admin:password http://localhost:8080/api/shopping-cart/7
+curl -u admin:password -X POST http://localhost:8080/api/shopping-cart/7/checkout
+```
+
+The API follows the rules of the model: `GET` has no side effects and returns `404` for a customer without a cart, checkout needs a non-empty cart, and any command on a checked-out cart returns `409`.
+
+To see the events, follow [Verifying Event Flow](/docs/examples/eda-examples/asyncapi-shopping-cart/#verifying-event-flow) in the example page, or start the `client` consumer:
+
+```bash
+mvn clean spring-boot:run -f client/pom.xml
+```
+
+To regenerate after changing the model, run the plugins of `zenwave-scripts.zw` from the `shopping-cart` folder. The [README](https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/README.md#regenerating-from-the-zdl-model) has the commands. The `rules` block needs a ZenWave SDK newer than 2.10.0 for the ZDL plugins (GENERATOR-ISSUES #6).
+
+## Further reading
+
+- [ZDL Domain Language reference](/docs/event-driven-design/zenwave-domain-language)
+- [Entities with JPA](/docs/zenwave-sdk/jpa/) and [MongoDB](/docs/zenwave-sdk/mongodb/)
+- [Producing Domain Events](/docs/zenwave-sdk/producing-domain-events), [Consuming Async Commands and Events](/docs/zenwave-sdk/consuming-async-commands) and [Exposing a REST API](/docs/zenwave-sdk/exposing-a-rest-api)
+- [BackendApplicationDefaultPlugin](/zenwave-sdk/plugins/backend-application-default/) options

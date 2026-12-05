@@ -13,7 +13,9 @@ Event-driven shopping cart application demonstrating AsyncAPI with Avro schemas 
               src="/page-assets/docs/Examples/examples/images/shopping-cart.excalidraw.svg"
        />
 
-This is a complete example of an event-driven application built with AsyncAPI and Avro schemas, showcasing how ZenWave SDK generates production-ready Kafka producers and consumers. You can find the [Complete Source Code](https://github.com/ZenWave360/zenwave-playground/tree/main/examples/asyncapi-shopping-cart) at GitHub.
+This is a complete example of an event-driven application built with AsyncAPI and Avro schemas, showcasing how ZenWave SDK generates production-ready Kafka producers and consumers. You can find the [Complete Source Code](https://github.com/ZenWave360/zenwave-playground/tree/v20261205/examples/asyncapi-shopping-cart) at GitHub (tag `v20261205`).
+
+The provider is generated from a ZDL model with a lifecycle, `Money` value objects and business `rules`. [Developing a Backend Application](/docs/zenwave-sdk/backend-application/) walks through that model and the generated code. This page focuses on AsyncAPI, Avro and Kafka.
 
 ## What You'll Learn
 - Define multi-message AsyncAPI contracts using Avro schemas
@@ -38,34 +40,46 @@ This example showcases how you can send multiple Avro subjects to the same Kafka
 
 ### AsyncAPI Definition with Avro Schemas
 
-The AsyncAPI definition contains one channel `ShoppingCartChannel` with 5 messages in Avro format, and 5 different operations, each sending one particular message to the channel:
+The AsyncAPI definition contains one channel `ShoppingCartChannel` with 5 messages in Avro format, and 5 different operations, each sending one particular message to the channel. Every message uses `customerId` as Kafka key, so all events of one cart land in the same partition, in order.
+
+These files are generated from the ZDL model by `ZDLToAsyncAPIPlugin`, never edited by hand. An [overlay](https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/asyncapi-overlay.yml) applied at generation time fixes the gaps listed in [GENERATOR-ISSUES.md](https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/GENERATOR-ISSUES.md).
 
 <RemoteCode
   title="AsyncAPI Definition for Shopping Cart Events"
   language="yaml" collapsed={true}
-  url="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/asyncapi-shopping-cart/apis/asyncapi.yml" />
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/apis/asyncapi.yml" />
 
 The AsyncAPI definition references Avro schema files (*.avsc) that define the structure of each event message:
 
 <RemoteCode
   title="ShoppingCartCreated.avsc - Event Schema"
   language="json" collapsed={true}
-  url="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/asyncapi-shopping-cart/apis/avro/ShoppingCartCreated.avsc" />
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/apis/avro/ShoppingCartCreated.avsc" />
 
 <RemoteCode
   title="ShoppingCartItemAdded.avsc - Event Schema"
   language="json" collapsed={true}
-  url="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/asyncapi-shopping-cart/apis/avro/ShoppingCartItemAdded.avsc" />
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/apis/avro/ShoppingCartItemAdded.avsc" />
 
 <RemoteCode
-  title="Item.avsc - Supporting Schema"
+  title="ShoppingCartCheckedOut.avsc - Event Schema"
   language="json" collapsed={true}
-  url="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/asyncapi-shopping-cart/apis/avro/Item.avsc" />
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/apis/avro/ShoppingCartCheckedOut.avsc" />
+
+<RemoteCode
+  title="CartItem.avsc - Supporting Schema"
+  language="json" collapsed={true}
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/apis/avro/CartItem.avsc" />
+
+<RemoteCode
+  title="Money.avsc - Supporting Schema"
+  language="json" collapsed={true}
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/apis/avro/Money.avsc" />
 
 <RemoteCode
   title="ShoppingCart.avsc - Supporting Schema"
   language="json" collapsed={true}
-  url="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/asyncapi-shopping-cart/apis/avro/ShoppingCart.avsc" />
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/apis/avro/ShoppingCart.avsc" />
 
 ## Building with ZenWave SDK and AsyncAPI
 
@@ -89,23 +103,23 @@ The Maven configuration uses ZenWave SDK Maven Plugin to generate code from Asyn
 
 <RemoteCode
   title="Maven Plugin Configuration in pom.xml"
-  language="xml" collapsed={true} visibleRange="63,123"
-  url="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/asyncapi-shopping-cart/shopping-cart/pom.xml" />
+  language="xml" collapsed={true} visibleRange="65,110"
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/pom.xml" />
 
 The key configuration properties are:
 
 <RemoteCode
   title="Maven Properties for AsyncAPI Code Generation in pom.xml"
   language="xml" collapsed={false} visibleRange="16,33"
-  url="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/asyncapi-shopping-cart/shopping-cart/pom.xml" />
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/pom.xml" />
 
 
 Or for remote HTTP resources:
 
 <RemoteCode
   title="Maven Properties for AsyncAPI Code Generation from HTTP resources in pom.xml"
-  language="xml" collapsed={false} visibleRange="36,46"
-  url="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/asyncapi-shopping-cart/shopping-cart/pom.xml" />
+  language="xml" collapsed={false} visibleRange="36,48"
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/pom.xml" />
 
 
 > **Note:** When using remote HTTP resources, `asyncapi.avro.imports` requires pointing to each avsc file individually because it is not possible to scan folders or packages from remote HTTP resources.
@@ -116,54 +130,25 @@ Or for remote HTTP resources:
 
 The generated producer interface integrates seamlessly into your Spring Boot application. Here's how the generated code is used in the service implementation:
 
-```java
-@Service
-@lombok.AllArgsConstructor
-public class ShoppingCartServiceImpl implements ShoppingCartService {
-
-    // [...]
-    private final ShoppingCartEventsProducer eventsProducer; // <-- this is generated code
-
-    public ShoppingCart addItem(Long customerId, Item input) {
-        log.debug("Request addItem: {} {}", customerId, input);
-
-        var shoppingCart = loadShoppingCart(customerId);
-        shoppingCart.getItems().add(input);
-        shoppingCartRepository.save(shoppingCart);
-        // emit events
-        var shoppingCartItemAdded = eventsMapper.asShoppingCartItemAdded(shoppingCart, input);
-        eventsProducer.onShoppingCartItemAdded(shoppingCartItemAdded);
-        return shoppingCart;
-    }
-}
-```
-The service implementation receives the generated `ShoppingCartEventsProducer` via dependency injection and uses it to publish events after performing business operations. The producer interface provides type-safe methods for each operation defined in the AsyncAPI specification.
+<RemoteCode
+  title="ShoppingCartServiceImpl.java - addItem"
+  language="java" collapsed={false} visibleRange="39,77"
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/src/main/java/io/example/asyncapi/shoppingcart/ShoppingCartServiceImpl.java" />
+The service implementation receives the generated `ShoppingCartEventsProducer` via dependency injection and uses it to publish events after applying the cart rules. The first item of a customer creates the cart, so `ShoppingCartCreated` is sent before `ShoppingCartItemAdded`. The producer interface provides type-safe methods for each operation defined in the AsyncAPI specification.
 
 ### Unit Testing with In-Memory Event Producer
 
 ZenWave SDK generates an in-memory implementation of the events producer for unit testing purposes, allowing you to test your business logic without requiring a running Kafka instance:
 
-```java
-class ShoppingCartServiceTest {
+<RemoteCode
+  title="ShoppingCartServiceTest.java"
+  language="java" collapsed={false} visibleRange="28,41"
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/src/test/java/io/example/asyncapi/shoppingcart/ShoppingCartServiceTest.java" />
 
-    ServicesInMemoryConfig context = new ServicesInMemoryConfig();
-    ShoppingCartServiceImpl shoppingCartService = context.shoppingCartService();
-
-    @BeforeEach void setUp() {
-        context.reloadTestData();
-    }
-
-    @Test void createShoppingCartTest() {
-        Long customerId = 0L;  // non existing shopping cart
-        var shoppingCart = shoppingCartService.loadShoppingCart(customerId);
-
-        Assertions.assertNotNull(shoppingCart);
-        var capturedMessages = context.getEventsProducerInMemoryContext().shoppingCartEventsProducer()
-                .getOnShoppingCartCreatedCapturedMessages();
-        Assertions.assertEquals(1, capturedMessages.size());
-    }
-}
-```
+<RemoteCode
+  title="ShoppingCartServiceTest.java - first item creates the cart"
+  language="java" collapsed={false} visibleRange="94,110"
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/src/test/java/io/example/asyncapi/shoppingcart/ShoppingCartServiceTest.java" />
 
 The in-memory producer captures all published events, allowing you to verify that your service publishes the correct events with the expected payloads. This approach provides fast, reliable unit tests without external dependencies.
 
@@ -177,8 +162,8 @@ The client uses similar Maven configuration to generate all required code to con
 
 <RemoteCode
   title="Client Maven Configuration in pom.xml"
-  language="xml" collapsed={true} visibleRange="57,116"
-  url="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/asyncapi-shopping-cart/client/pom.xml" />
+  language="xml" collapsed={true} visibleRange="59,103"
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/client/pom.xml" />
 
 ### Naming Convention for Operations
 
@@ -193,10 +178,10 @@ After code is generated, you can focus on your business logic by implementing th
 
 <RemoteCode
   title="ShoppingCartChannelConsumerService.java - Event Consumer Implementation"
-  language="java" collapsed={false} visibleRange="8,16"
-  url="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/asyncapi-shopping-cart/client/src/main/java/io/example/asyncapi/shoppingcart/client/events/ShoppingCartChannelConsumerService.java" />
+  language="java" collapsed={false} visibleRange="8,42"
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/client/src/main/java/io/example/asyncapi/shoppingcart/client/events/ShoppingCartChannelConsumerService.java" />
 
-The consumer service implements the generated interface, providing type-safe methods for handling each event type. Spring Cloud Streams handles all the Kafka consumer configuration, deserialization, and message routing automatically.
+The consumer service implements the generated interface, providing type-safe methods for handling each event type. The generated code, built on Spring Kafka (`SpringKafka` templates), handles the Kafka consumer configuration, Avro deserialization, and routing each message to its method.
 
 ## Running the Shopping Cart Application
 
@@ -242,9 +227,27 @@ Follow these steps to run the complete application:
 
 5. **Test the endpoints:**
 
-   - Try creating a shopping cart and adding items
-   - Update item quantities
-   - Check out the shopping cart
+   ```bash
+   # the first item creates the cart (ShoppingCartCreated + ShoppingCartItemAdded)
+   curl -u admin:password -H 'Content-Type: application/json' -X POST http://localhost:8080/api/shopping-cart/7/items \
+     -d '{"sku": "sku-1", "name": "Item Name", "quantity": 2, "unitPrice": {"amount": 10.00, "currency": "EUR"}}'
+   # set the quantity; 0 removes the line
+   curl -u admin:password -H 'Content-Type: application/json' -X PUT http://localhost:8080/api/shopping-cart/7/items/sku-1 \
+     -d '{"quantity": 3}'
+   curl -u admin:password http://localhost:8080/api/shopping-cart/7
+   curl -u admin:password -X POST http://localhost:8080/api/shopping-cart/7/checkout
+   ```
+
+   The API follows the rules of the model:
+
+   - `GET /api/shopping-cart/{customerId}` has no side effects: it returns `404` when the customer has no cart.
+   - `POST /api/shopping-cart/{customerId}/items` creates the cart on the first item. Adding an existing `sku` adds to its quantity (1..99). All items share one currency.
+   - `PUT /api/shopping-cart/{customerId}/items/{sku}` sets the quantity; `0` removes the line.
+   - `DELETE /api/shopping-cart/{customerId}/items/{sku}` removes the line. A cart with no items keeps a zero `total` in its currency.
+   - `POST /api/shopping-cart/{customerId}/checkout` checks out a non-empty cart: status becomes `CHECKED_OUT` and the cart is final.
+   - Unknown carts or lines return `404`; commands on a checked-out cart, or that break a cart rule, return `409`.
+
+   One cart per customer is a known limitation of this demo: once checked out, the customer cannot open a new cart.
 
 ### Verifying Event Flow
 
@@ -264,9 +267,12 @@ You should see the events produced by the shopping cart provider application:
 
 ```log
 {"customerId":7}
-{"customerId":7,"shoppingCart":{"id":2,"customerId":7,"items":[{"name":"Item Name","quantity":10}]},"item":{"name":"Item Name","quantity":10}}
-{"customerId":7,"shoppingCart":{"id":2,"customerId":7,"items":[{"name":"Item Name","quantity":10}]},"item":{"name":"Item Name","quantity":10},"previousItem":{"name":"Item Name","quantity":10}}
+{"customerId":7,"shoppingCart":{"id":1,"customerId":7,"status":"OPEN","items":[{"sku":"sku-1","name":{"string":"Item Name"},"quantity":2,"unitPrice":{"amount":10.0,"currency":"EUR"}}],"total":{"amount":20.0,"currency":"EUR"},"checkedOutAt":null},"item":{"sku":"sku-1","name":{"string":"Item Name"},"quantity":2,"unitPrice":{"amount":10.0,"currency":"EUR"}}}
+{"customerId":7,"shoppingCart":{"id":1,"customerId":7,"status":"OPEN","items":[{"sku":"sku-1","name":{"string":"Item Name"},"quantity":3,"unitPrice":{"amount":10.0,"currency":"EUR"}}],"total":{"amount":30.0,"currency":"EUR"},"checkedOutAt":null},"item":{"sku":"sku-1","name":{"string":"Item Name"},"quantity":3,"unitPrice":{"amount":10.0,"currency":"EUR"}},"previousItem":{"sku":"sku-1","name":{"string":"Item Name"},"quantity":2,"unitPrice":{"amount":10.0,"currency":"EUR"}}}
+{"customerId":7,"items":[{"sku":"sku-1","name":{"string":"Item Name"},"quantity":3,"unitPrice":{"amount":10.0,"currency":"EUR"}}],"total":{"amount":30.0,"currency":"EUR"},"checkedOutAt":"2026-12-05T11:36:29.240287400Z"}
 ```
+
+Add `--property print.key=true --key-deserializer org.apache.kafka.common.serialization.LongDeserializer` to see the `customerId` key of each event.
 
 #### Running the Client Consumer
 
@@ -279,15 +285,15 @@ mvn clean spring-boot:run -f client/pom.xml
 You should see the client application logging the events as they are consumed:
 
 ```log
-2025-11-22T11:58:29.112+01:00  INFO 10652 --- [ntainer#0-0-C-1] s.c.e.ShoppingCartChannelConsumerService : onShoppingCartCreated: {"customerId": 1}
-2025-11-22T11:58:29.116+01:00  INFO 10652 --- [ntainer#0-0-C-1] s.c.e.ShoppingCartChannelConsumerService : onShoppingCartItemAdded: {"customerId": 1, "shoppingCart": {"id": 1, "customerId": 1, "items": [{"name": "string", "quantity": 0}]}, "item": {"name": "string", "quantity": 0}}
-2025-11-22T11:58:29.124+01:00  INFO 10652 --- [ntainer#0-0-C-1] s.c.e.ShoppingCartChannelConsumerService : onShoppingCartCreated: {"customerId": 7}
-2025-11-22T11:58:29.126+01:00  INFO 10652 --- [ntainer#0-0-C-1] s.c.e.ShoppingCartChannelConsumerService : onShoppingCartItemAdded: {"customerId": 7, "shoppingCart": {"id": 2, "customerId": 7, "items": [{"name": "Item Name", "quantity": 10}]}, "item": {"name": "Item Name", "quantity": 10}}
-2025-11-22T11:58:29.128+01:00  INFO 10652 --- [ntainer#0-0-C-1] s.c.e.ShoppingCartChannelConsumerService : onShoppingCartItemUpdated: {"customerId": 7, "shoppingCart": {"id": 2, "customerId": 7, "items": [{"name": "Item Name", "quantity": 10}]}, "item": {"name": "Item Name", "quantity": 10}, "previousItem": {"name": "Item Name", "quantity": 10}}
+INFO --- [ntainer#0-0-C-1] s.c.e.ShoppingCartChannelConsumerService : onShoppingCartCreated: {"customerId": 7}
+INFO --- [ntainer#0-0-C-1] s.c.e.ShoppingCartChannelConsumerService : onShoppingCartItemAdded: {"customerId": 7, "shoppingCart": {"id": 1, "customerId": 7, "status": "OPEN", "items": [{"sku": "sku-1", "name": "Item Name", "quantity": 2, "unitPrice": {"amount": 10.0, "currency": "EUR"}}], "total": {"amount": 20.0, "currency": "EUR"}, "checkedOutAt": null}, "item": {"sku": "sku-1", "name": "Item Name", "quantity": 2, "unitPrice": {"amount": 10.0, "currency": "EUR"}}}
+INFO --- [ntainer#0-0-C-1] s.c.e.ShoppingCartChannelConsumerService : onShoppingCartItemUpdated: {"customerId": 7, "shoppingCart": {...}, "item": {"sku": "sku-1", "name": "Item Name", "quantity": 3, ...}, "previousItem": {"sku": "sku-1", "name": "Item Name", "quantity": 2, ...}}
+INFO --- [ntainer#0-0-C-1] s.c.e.ShoppingCartChannelConsumerService : onShoppingCartCheckedOut: customer 7 checked out 1 lines, total 30.0 EUR
 ```
 
 ### What's Running
 
+- **PostgreSQL** (port 5432) - Shopping cart database
 - **Kafka** (port 9092) - Event streaming platform
 - **Schema Registry** (port 8081) - Avro schema management
 - **Shopping Cart Provider** (port 8080) - REST API and event producer
