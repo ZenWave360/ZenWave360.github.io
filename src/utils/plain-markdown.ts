@@ -268,6 +268,16 @@ export const defaultComponentHandlers: Record<string, ComponentHandler> = {
     return [{ type: 'heading', depth: 3, children: [text(label)] }, ...ctx.childBlocks()];
   },
 
+  AgentPromptActions: (ctx) => {
+    const prompt = str(ctx.props.prompt);
+    const download = str(ctx.props.download);
+    const filename = str(ctx.props.filename) ?? 'the guide';
+    const out: MdNode[] = [];
+    if (prompt) out.push(paragraph([strong([text('Prompt:')])]), { type: 'code', lang: 'text', value: prompt });
+    if (download) out.push(paragraph([text('Download: '), link(ctx.absoluteUrl(download), [text(filename)])]));
+    return out;
+  },
+
   Aside: (ctx) => asideNodes(str(ctx.props.type) ?? 'note', str(ctx.props.title), ctx.childBlocks()),
 
   Quote: (ctx) => [{ type: 'blockquote', children: ctx.childBlocks() }],
