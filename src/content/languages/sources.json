@@ -1,0 +1,28 @@
+{
+  "$comment": "Sidecar sources of the generated /for-agents/ pages (src/utils/for-agents.ts). Files with an upstream are refreshed by scripts/sync-language-sidecars.mjs; the others are edited here.",
+  "$todo": "TODO(ivan): zdl/modeling-rules.md, zdl/lint.md and zdl/asyncapi-naming-conventions.md moved verbatim from zenwave-sdd; they still speak to zenwave-sdd users (project overlay, grilling, .zenwave/bin/lint-zdl.sh). Generalize them for any agent.",
+  "zdl": {
+    "Zdl.g4": {
+      "repo": "https://github.com/ZenWave360/dsl-kotlin",
+      "ref": "v1.11.0",
+      "path": "dsl-kotlin/src/commonMain/antlr/io.zenwave360.language.antlr/Zdl.g4"
+    },
+    "example.zdl": {
+      "repo": "https://github.com/arcadia-editions/arcadia-editions-modulith-api",
+      "ref": "website-docs/2026-12",
+      "path": "orders-checkout-domain-model.zdl"
+    }
+  },
+  "zfl": {
+    "Zfl.g4": {
+      "repo": "https://github.com/ZenWave360/dsl-kotlin",
+      "ref": "v1.11.0",
+      "path": "dsl-kotlin/src/commonMain/antlr/io.zenwave360.language.antlr/Zfl.g4"
+    },
+    "example.zfl": {
+      "repo": "https://github.com/arcadia-editions/arcadia-editions-architecture",
+      "ref": "website-docs/2026-12",
+      "path": "business-flows/place-order-flow.zfl"
+    }
+  }
+}
