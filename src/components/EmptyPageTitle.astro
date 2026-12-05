@@ -1,3 +1,31 @@
 ---
 // The migrated ZenWave pages already include their visible H1 in the MDX content.
+// Only a small "View as Markdown" link to the page's plain twin is rendered here.
+import { hasPlainTwin, plainMarkdownPath } from '../utils/plain-docs';
+
+const { id } = Astro.locals.starlightRoute;
+const markdownHref = (await hasPlainTwin(id)) ? plainMarkdownPath(id) : undefined;
 ---
+
+{markdownHref && (
+  <p class="view-as-markdown not-content">
+    <a href={markdownHref} type="text/markdown">View as Markdown</a>
+  </p>
+)}
+
+<style>
+  .view-as-markdown {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 0 -1rem;
+    font-size: var(--sl-text-xs);
+  }
+  .view-as-markdown a {
+    color: var(--sl-color-gray-3);
+    text-decoration: none;
+  }
+  .view-as-markdown a:hover {
+    color: var(--sl-color-text-accent);
+    text-decoration: underline;
+  }
+</style>

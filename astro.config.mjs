@@ -43,6 +43,7 @@ export default defineConfig({
       credits: false,
       expressiveCode: false,
       components: {
+        Head: './src/components/ZenHead.astro',
         Header: './src/components/ZenHeader.astro',
         Footer: './src/components/StarlightFooter.astro',
         PageSidebar: './src/components/StaticPageSidebar.astro',

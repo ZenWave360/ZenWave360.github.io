@@ -1,0 +1,10 @@
+---
+import Default from '@astrojs/starlight/components/Head.astro';
+import { hasPlainTwin, plainMarkdownPath } from '../utils/plain-docs';
+
+const { id } = Astro.locals.starlightRoute;
+const markdownHref = (await hasPlainTwin(id)) ? plainMarkdownPath(id) : undefined;
+---
+
+<Default />
+{markdownHref && <link rel="alternate" type="text/markdown" href={markdownHref} title="Markdown" />}

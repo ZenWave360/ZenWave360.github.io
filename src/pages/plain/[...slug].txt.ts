@@ -1,54 +1,11 @@
-import { getCollection } from 'astro:content';
-import remoteCodeCache from '../../remote-code-cache.json';
+// Legacy .txt twin: same content as /plain/<slug>.md, kept for existing links.
+import type { APIRoute, GetStaticPaths } from 'astro';
+import { getPlainDocs, renderDocMarkdown, type DocEntry } from '../../utils/plain-docs';
 
-export async function getStaticPaths() {
-  const docs = await getCollection('docs');
-  const cleanSlug = (entry: { slug?: string; id?: string }) => (entry.slug ?? entry.id ?? '').replace(/^\/+|\/+$/g, '');
-  return docs
-    .filter((entry) => {
-      const slug = `/${cleanSlug(entry)}/`;
-      return slug.includes('/docs/examples/') || slug.includes('/zenwave-sdk/plugins/') || slug.includes('/docs/event-driven-design/');
-    })
-    .map((entry) => ({
-      params: { slug: cleanSlug(entry) },
-      props: { entry },
-    }));
-}
+export const getStaticPaths: GetStaticPaths = async () =>
+  (await getPlainDocs()).map((doc) => ({ params: { slug: doc.id }, props: { entry: doc.entry } }));
 
-function stripMdx(markdown: string) {
-  return markdown
-    .replace(/^---[\s\S]*?---/, '')
-    .replace(/^import .*;?$/gm, '')
-    .replace(/<RemoteCode[\s\S]*?\/>/g, '[RemoteCode snapshot included below]')
-    .replace(/<CodeGeneration[\s\S]*?\/>/g, '[CodeGeneration snapshots included below]')
-    .replace(/<[^>]+>/g, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-}
-
-function remoteCodeAppendix() {
-  const entries = Object.values(remoteCodeCache as Record<string, { sourceUrl: string; language: string; content: string }>);
-  if (!entries.length) return '';
-  return [
-    '',
-    '## Remote Code Snapshots',
-    '',
-    ...entries.flatMap((entry) => [
-      `Source: ${entry.sourceUrl}`,
-      '',
-      `\`\`\`${entry.language}`,
-      entry.content,
-      '```',
-      '',
-    ]),
-  ].join('\n');
-}
-
-export async function GET({ props }: { props: { entry: any } }) {
-  const body = props.entry.body ?? '';
-  const text = [`# ${props.entry.data.title}`, '', props.entry.data.description ?? '', '', stripMdx(body), remoteCodeAppendix()].join('\n');
-
-  return new Response(text, {
+export const GET: APIRoute = async ({ props }) =>
+  new Response(await renderDocMarkdown((props as { entry: DocEntry }).entry), {
     headers: { 'Content-Type': 'text/plain; charset=utf-8' },
   });
-}
