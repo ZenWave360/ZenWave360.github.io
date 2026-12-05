@@ -1,6 +1,10 @@
 ---
 type CarouselSlide = {
-  src: string;
+  /** Default image. Optional when lightSrc or darkSrc is given. */
+  src?: string;
+  /** Theme variants. A missing one falls back to the other theme's image. */
+  lightSrc?: string;
+  darkSrc?: string;
   caption: string;
   alt?: string;
   width?: number;
@@ -13,20 +17,30 @@ type Props = {
 };
 
 const { slides, ariaLabel = 'Image carousel' } = Astro.props;
+
+const resolved = slides.map((slide) => {
+  const light = slide.lightSrc ?? slide.src ?? slide.darkSrc;
+  const dark = slide.darkSrc ?? slide.src ?? slide.lightSrc;
+  const themed = Boolean(light && dark && light !== dark);
+  return { ...slide, light, dark, themed };
+});
 ---
 
 <div class="image-carousel-wrap" data-image-carousel-root>
   <button class="image-carousel-control image-carousel-control--prev" type="button" aria-label="Previous image" data-image-carousel-prev>
     <span aria-hidden="true">&#8592;</span>
   </button>
-  <div class="image-carousel" aria-label={ariaLabel} data-image-carousel>
-    {slides.map((slide, index) => (
-      <figure class="image-carousel-slide">
+  <div class="image-carousel" role="region" aria-roledescription="carousel" aria-label={ariaLabel} tabindex="0" data-image-carousel>
+    {resolved.map((slide, index) => (
+      <figure class="image-carousel-slide" aria-roledescription="slide" aria-label={`${index + 1} of ${resolved.length}`}>
         <img
-          src={slide.src}
+          src={slide.light}
+          data-light={slide.themed ? slide.light : undefined}
+          data-dark={slide.themed ? slide.dark : undefined}
+          class={slide.themed ? 'image-carousel-themed' : undefined}
           alt={slide.alt ?? slide.caption}
-          width={slide.width}
-          height={slide.height}
+          width={slide.themed ? undefined : slide.width}
+          height={slide.themed ? undefined : slide.height}
           loading={index === 0 ? 'eager' : 'lazy'}
           decoding="async"
         />
@@ -58,6 +72,11 @@ const { slides, ariaLabel = 'Image carousel' } = Astro.props;
     padding-bottom: 0.35rem;
     cursor: pointer;
     user-select: none;
+  }
+
+  .image-carousel:focus-visible {
+    outline: 2px solid var(--home-highlight, var(--sl-color-accent, #ffde44));
+    outline-offset: 3px;
   }
 
   .image-carousel-slide {
@@ -147,6 +166,13 @@ const { slides, ariaLabel = 'Image carousel' } = Astro.props;
           });
         };
 
+        carousel.addEventListener('keydown', (event) => {
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            scrollBySlide(event.key === 'ArrowLeft' ? -1 : 1);
+          }
+        });
+
         carousel.addEventListener('click', (event) => {
           const bounds = carousel.getBoundingClientRect();
           const direction = event.clientX < bounds.left + bounds.width / 2 ? -1 : 1;
@@ -164,6 +190,21 @@ const { slides, ariaLabel = 'Image carousel' } = Astro.props;
         });
       });
     };
+
+    const syncThemedSlides = () => {
+      const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+      document.querySelectorAll('img.image-carousel-themed').forEach((img) => {
+        const next = img.dataset[theme];
+        if (next && img.getAttribute('src') !== next) img.src = next;
+      });
+    };
+
+    syncThemedSlides();
+    new MutationObserver(syncThemedSlides).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+    document.addEventListener('astro:page-load', syncThemedSlides);
 
     (window.requestIdleCallback || ((callback) => setTimeout(callback, 1)))(initImageCarousels);
     document.addEventListener('astro:page-load', initImageCarousels);

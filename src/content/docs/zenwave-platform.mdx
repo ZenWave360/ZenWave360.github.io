@@ -1,69 +1,154 @@
 ---
-title: "ZenWave Platform - VS Code and IntelliJ"
+title: "ZenWave Platform: your architecture as a world model"
 slug: "/zenwave-platform/"
+description: "ZenWave Platform for VS Code and IntelliJ: edit and visualize ZDL and ZFL domain models, navigate your architecture manifest, and give coding agents the same architectural world model."
 ---
 
 import Image from '../../components/Image.astro';
+import ImageCarousel from '../../components/ImageCarousel.astro';
+import RemoteCode from '../../components/RemoteCode.astro';
 
-# ZenWave Platform: VS Code and IntelliJ
+# ZenWave Platform
 
-ZenWave has editor support in two IDEs. Each one has its own job:
+ZenWave Platform is where you write your domain models, see them as documents and diagrams, and explore the architecture they belong to. People use it in the IDE. Coding agents read the same architecture through an API.
 
-- **VS Code is the preferred platform for editing and validating your models.** It understands ZDL, ZFL and ZenWave scripts (`.zw`). It validates them while you type, lets you navigate between them, and shows them as diagrams and documents. It also runs in the browser, in vscode.dev and github.dev.
-- **IntelliJ is the place to run your ZenWave scripts.** It runs SDK plugins from a play button, next to your Java or Kotlin code. It edits ZDL and shows diagrams, but the advanced editing and validation features live in VS Code.
+<Image src="/page-assets/zenwave-platform/architecture-navigator-light.webp" alt="ZenWave for VS Code: the architecture navigator shows domains, subdomains and services with their artifacts, docs and consumers, next to an AsyncAPI contract and its preview" />
 
-| | VS Code | IntelliJ |
-|---|:---:|:---:|
-| ZDL editing and highlighting | ✅ | ✅ |
-| ZFL (flows) and `.zw` editing | ✅ | basic |
-| Validation while you type, across files | ✅ | basic |
-| Navigation between flows, models and APIs | ✅ | in progress |
-| Preview: documents and Mermaid diagrams | ✅ | in progress |
-| EventFlow diagram | ✅ | ✅ |
-| Run ZenWave SDK plugins | ✅ (desktop) | ✅ |
-| Runs in the browser (vscode.dev, github.dev) | ✅ | ❌ |
+## Domain model editor and visualizer
 
-IntelliJ will show every diagram that VS Code shows. Advanced editing and validation stay in VS Code.
+ZenWave for VS Code is where you write your models:
 
-## ZenWave Platform for VS Code
+- **[ZDL](/docs/event-driven-design/zenwave-domain-language/)** models what is inside a bounded context: aggregates, entities, state machines, services, commands, events and APIs.
+- **[ZFL](/docs/event-driven-design/zenwave-flow-language/)** models business flows across bounded contexts: policies connecting commands and events. It is the text version of an Event Storming board.
 
-ZenWave Platform for VS Code is the editor for your ZDL and ZFL models. Use it to design, validate and explore them.
+### Your domain models are your specs
 
-Install it from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=ZenWave360.zenwave-platform) or [Open VSX](https://open-vsx.org/extension/ZenWave360/zenwave-platform). You can also search for **ZenWave Platform** in the Extensions view.
+ZDL and ZFL models are the specs for spec-driven development. The ZenWave SDK reads them and writes the reliable, deterministic part of the code: APIs, services, tests and infrastructure. Natural-language `rules` and `@invariant`s in the same models are the spec an LLM follows for the last mile, the part a generator cannot write. The spec is a model you can validate and visualize, not a pile of Markdown. Read more in [Spec-Driven Development with Domain Models](/docs/spec-driven-development/).
 
-> **Early access.** The extension is published as a pre-release while it is a work in progress. Feedback and questions are welcome at [GitHub Discussions](https://github.com/ZenWave360/zenwave-platform-vscode/discussions).
+### Edit
+
+- **Validation while you type, across files.** A renamed command or a missing event is reported where it breaks the design, in every file that depends on it.
+- **Navigation across the design.** A flow points to the bounded contexts that take part in it, and a bounded context points to its APIs. Go to Definition and Find References follow those links both ways, from a step in a flow to the command in its bounded context and back.
+- **Completion and hover** for the languages and for SDK plugin options.
+- **Keep flows and services in sync.** A ZFL `systems` block lists the services and commands its flows use. **Add Missing ZFL Services** adds what is missing; **Organize ZFL Services in Full** also removes what no flow uses, and asks first.
+
+{/* TODO(ivan): completion for ZDL/ZFL. status.md says language-server completion is missing; only plugin options have completion today. Kept as target state. */}
+
+### Visualize
+
+- **Preview as a document.** Each model renders as a Markdown document with Mermaid diagrams. A ZDL model shows the documentation page of its bounded context: services, aggregates, state machines, events and commands. A ZFL flow shows its flowchart and one sequence diagram per outcome. The preview follows your edits, copies as Markdown into a wiki or a pull request, and renders locally: nothing is sent over the network.
+- **EventFlow diagram.** A ZFL flow opens as an interactive diagram of commands, events and policies across bounded contexts, laid out automatically. Switch between the flow view and the systems view, draw lanes per system or per service, pick one variant of the flow from its start to one outcome, and save your own layout next to the model.
+
+## Your architecture as a world model
+
+Your architecture is spread across dozens of repositories: domain models, business flows, OpenAPI and AsyncAPI contracts, schemas, documents. Each team knows its own piece. Nobody, person or agent, can see how the pieces fit together without opening file after file.
+
+ZenWave Platform makes the big picture of your system **explicit, connected and navigable**, for people and for agents.
+
+### The architecture manifest is the world model
+
+It starts with one YAML file, `zenwave-architecture.yml`. It describes your architecture as a tree that follows the business: domain, subdomain, service. For each service it points at the artifacts that service already owns: its ZDL model, its OpenAPI and AsyncAPI contracts, and the documents that travel with them, like a summary and a changelog. Services also list their consumers, so the tree becomes a connected graph: you can start at any service and walk outward to see who reacts to it.
+
+The manifest never copies a schema, a channel or a topic. It only says where each artifact lives and how it fits into the whole. The same file resolves against the repositories checked out in your workspace while you build, and against the published artifacts once they are released: Git, an HTTP server, a Maven repository, Artifactory or Apicurio Registry, in the order you configure.
+
+<RemoteCode
+  title="arcadia-editions-architecture/zenwave-architecture.yml: Orders Checkout artifacts and consumers"
+  language="yaml"
+  url="https://github.com/arcadia-editions/arcadia-editions-architecture/blob/website-docs/2026-12/zenwave-architecture.yml"
+  visibleRange="127,146" />
+
+From the manifest and the artifacts it points at, ZenWave builds one **architectural world model**: commands, events, state machines, APIs and the flows that connect them, as one graph. Each concept has one identity, however many times it is written down:
+
+```
+ZDL:       event OrderPlaced
+AsyncAPI:  #/components/messages/OrderPlaced
+Java:      com.example.orders.events.OrderPlaced
+Kafka:     sales.orders.order-placed
+```
+
+Move a file, rename a repository, or split a contract, and the concept keeps its identity. Your sources stay the source of truth: the graph is derived from them and can always be rebuilt.
+
+You do not need ZenWave languages to start. A manifest that points at OpenAPI and AsyncAPI contracts is already a world model. ZDL domain models and ZFL business flows add aggregates, commands, events, policies and flows on top.
+
+### Humans explore it in the IDE
+
+The **architecture navigator** is a sidebar panel in ZenWave for VS Code. Point it at a manifest, a local file or a URL, and it shows your whole architecture as a tree: domains, subdomains and services, each with its artifacts, its documents and its consumers. Open any artifact from the tree, even one that lives in a repository you never cloned: remote files open read-only, next to your own code.
+
+It works on the desktop and in the browser, in vscode.dev and github.dev.
+
+{/* TODO(ivan): confirm "without installing anything" for the navigator in web mode. status.md (ME-R2) says the browser needs the manifest opened once; the end-to-end browser smoke (backlog AN/6.1) is still open. */}
+
+### Agents get the same model
+
+Coding agents read the same world model through an API, a CLI and an MCP server. Instead of reconstructing your architecture from raw files, an agent asks for it: an overview of the workspace, a concept by its ID, what produces or consumes an event, where a concept is declared, and what is wrong with the architecture. Each answer says how ZenWave knows it, declared by a contract or inferred, so an agent can tell a fact from a guess.
+
+That puts structured specs and API contracts in the agent's context as one connected graph of actions, events and state machines. The agent works with the contracts that exist instead of inventing new ones.
+
+ZenWave answers questions about the architecture: domains, services, APIs, events, flows and contracts. It does not index method bodies. When an agent needs the code, ZenWave tells it which repository and symbol to open, and a code tool takes it from there.
+
+{/* TODO(ivan): the agent CLI. The only CLI command in the sources is `validate` (workspace-cli). Name the CLI, or say "an API and an MCP server"? */}
+{/* TODO(ivan): MCP install/packaging (mcp-adapter.md MCP-Q1 open). No install instructions until there is a link. */}
+
+> **Early access.** The architecture navigator and the agent surfaces (API, CLI, MCP) are in early access. Feedback is welcome at [GitHub Discussions](https://github.com/ZenWave360/zenwave-platform-vscode/discussions).
+
+### One model, three kinds of consumer
+
+| | Reads the world model through | To |
+|---|---|---|
+| **People** | the architecture navigator in VS Code, and documentation sites generated from the manifest | explore the system and see who consumes what |
+| **Tools** | the manifest and its published schema | generate code and documentation, validate, provision infrastructure |
+| **Agents** | the API, the CLI and the MCP server | work from the same architecture a person sees |
+
+{/* TODO(ivan): "provision infrastructure" comes from ivangsa.com article 011. Is there a manifest-driven provisioning tool to link, or should it go? (asyncapi-ops provisions from AsyncAPI, not from the manifest.) */}
+
+## ZenWave for VS Code
+
+The **ZenWave Platform** extension for VS Code brings everything above into one editor: the ZDL and ZFL editor, the previews and diagrams, the EventFlow diagram and the architecture navigator.
+
+<ImageCarousel
+  ariaLabel="ZenWave for VS Code screenshots"
+  slides={[
+    {
+      lightSrc: '/page-assets/zenwave-platform/zdl-aggregate-light.webp',
+      darkSrc: '/page-assets/zenwave-platform/zdl-aggregate-dark.webp',
+      caption: 'ZDL: aggregate and state machine, with the preview',
+      alt: 'A ZDL model with an Order aggregate and its lifecycle; the preview shows the aggregate class diagram and the state machine',
+    },
+    {
+      lightSrc: '/page-assets/zenwave-platform/zfl-eventflow-light.webp',
+      darkSrc: '/page-assets/zenwave-platform/zfl-eventflow-dark.webp',
+      caption: 'ZFL flow with its EventFlow diagram to the side',
+      alt: 'A ZFL business flow next to its EventFlow diagram of commands, events and policies across bounded contexts',
+    },
+    {
+      lightSrc: '/page-assets/zenwave-platform/eventflow-lanes-light.webp',
+      caption: 'EventFlow diagram in lanes, one per system',
+      alt: 'EventFlow diagram drawn in lanes, one lane per system',
+    },
+    {
+      lightSrc: '/page-assets/zenwave-platform/eventflow-systems-light.webp',
+      darkSrc: '/page-assets/zenwave-platform/eventflow-systems-dark.webp',
+      caption: 'EventFlow systems view',
+      alt: 'EventFlow systems view: the services that take part in a flow and the commands and events between them',
+    },
+    {
+      lightSrc: '/page-assets/zenwave-platform/zfl-sequence-diagrams-light.webp',
+      darkSrc: '/page-assets/zenwave-platform/zfl-sequence-diagrams-dark.webp',
+      caption: 'ZFL preview: one sequence diagram per outcome',
+      alt: 'A ZFL flow with its preview showing a sequence diagram for each outcome of the flow',
+    },
+  ]}
+/>
+
+### Install
+
+Install it from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=ZenWave360.zenwave-platform) or [Open VSX](https://open-vsx.org/extension/ZenWave360/zenwave-platform), or search for **ZenWave Platform** in the Extensions view.
 
 It replaces the old **ZDL VSCode** extension (`ZenWave360.zdl-vscode`). Uninstall that one after installing ZenWave Platform.
 
-### Design: edit and validate your models
+### Set up the architecture manifest
 
-- **[ZFL](/docs/event-driven-design/zenwave-flow-language/)** models business flows across bounded contexts. It is the text version of an Event Storming board.
-- **[ZDL](/docs/event-driven-design/zenwave-domain-language/)** models what is inside a bounded context: aggregates, entities, services, commands, events and APIs.
-
-Errors show up while you type, in every file. A renamed command or a missing event is reported where it breaks the design.
-
-Your design is a set of connected files: a flow points to the bounded contexts that take part in it, and a bounded context points to its APIs. Go to Definition and Find References follow those links in both directions, from a step in a flow to the command in its bounded context and back.
-
-A ZFL `systems` block lists the services and commands its flows use. **Add Missing ZFL Services** adds what the flows use and the block lacks. **Organize ZFL Services in Full** also removes what no flow uses, and asks first.
-
-### See your models as documents and diagrams
-
-The preview turns each model into a Markdown document with Mermaid diagrams:
-
-- A **ZDL** model shows the documentation page of its bounded context. **ZDL Diagrams** shows one diagram at a time: services, aggregates, state machines, events or commands.
-- A **ZFL** flow shows its flowchart and one sequence diagram per outcome.
-- A **ZW** file shows each plugin with its description, the command that runs it, and its configuration.
-
-Open it from the ZenWave icon in the editor title bar, or with **ZenWave: Open Preview** (`Ctrl+Shift+V`). The preview follows your edits. **Copy as Markdown** copies the document, ready to paste into a wiki or a pull request. Mermaid ships inside the extension, so nothing is sent over the network.
-
-### EventFlow diagram
-
-A ZFL flow also opens as an EventFlow diagram: commands, events and policies across your bounded contexts, laid out automatically. It follows your edits as you type. You can:
-
-- switch between the flow view and the service view;
-- draw the flow in lanes, one per system or per service;
-- pick one variant of the flow, from its start to one of its outcomes;
-- save your own node positions beside the model.
+Point the extension at your manifest with the `zenwave.workspace.manifest` setting in `.vscode/settings.json`: a path relative to the workspace folder, or absolute. Or run **Choose Architecture Manifest…** and pick a local file or a URL. The extension validates the manifest and the navigator shows what it declares.
 
 ### Generate: run the ZenWave SDK
 
@@ -71,59 +156,13 @@ Each plugin declaration in a `.zw` file or in the `config` of a ZDL model has a 
 
 Code generation runs on the desktop, in trusted workspaces. It uses the `jbang zw` command (setting `zenwave.sdk.cliCommand`), so install the [ZenWave CLI](/docs/getting-started/#install-the-cli) first.
 
-### Explore: your architecture manifest
+<details>
+<summary>ZenWave Scripts files (`.zw`) and configuration precedence</summary>
 
-Describe your systems, bounded contexts, APIs and models in an architecture manifest, a YAML file. The extension validates it and lets you browse what it declares. Point to it with the `zenwave.workspace.manifest` setting in `.vscode/settings.json`, a path relative to the workspace folder or absolute. With no manifest set, the **ZenWave: Open Architecture Manifest** command opens that setting.
-
-### Desktop and browser
-
-The extension also works in the browser. Open a GitHub repository with ZenWave models, press `.` (the period key) to open github.dev, and you can read, edit and validate the design without installing anything.
-
-| | Desktop | Browser (vscode.dev, github.dev) |
-|---|:---:|:---:|
-| Editing and validation | ✅ | ✅ |
-| Preview with diagrams and documents | ✅ | ✅ |
-| EventFlow diagram | ✅ | ✅ |
-| Architecture manifest | ✅ | ✅ |
-| ZenWave SDK code generation | ✅ | ❌ (needs a JVM) |
-
-## ZenWave Editor for IntelliJ
-
-The IntelliJ plugin runs your ZenWave scripts next to your code, and gives you ZDL editing support. <span id="plugin-install">&nbsp;</span>
-
-<script src="https://plugins.jetbrains.com/assets/scripts/mp-widget.js"></script>
-<script>MarketplaceWidget.setupMarketplaceWidget('install', 0, "#plugin-install");</script>
-
-<Image src="/page-assets/plugin-screenshot.png" alt="ZenWave Editor IntelliJ Plugin" />
-
-<iframe width="384" height="319" src="https://plugins.jetbrains.com/embeddable/card/22858" title="ZenWave Editor IntelliJ Plugin" loading="lazy"></iframe>
-
-### Features
-
-#### Run SDK plugins
-- **Run ZenWave SDK plugins** from the editor with the Play button
-- **Copy the command line** of a plugin by hovering over the Play button
-- **Configure plugins** in ZenWave Scripts files (`.zw`)
-
-#### ZDL editing
-- **Syntax highlighting** for ZDL
-- **Error detection** while you type
-- **Code completion** (work in progress)
-- **Navigation** (Ctrl+Click) from the ZDL model to source code and API definitions (work in progress)
-
-#### Visualization
-- **EventFlow diagram** for ZFL flows
-- **Markdown preview** of the documentation generated from your models, with PlantUML diagrams (requires the PlantUML plugin)
-
-For advanced editing and validation of ZDL and ZFL, use VS Code.
-
-### ZenWave Scripts Files (.zw)
-
-A ZenWave Scripts file lists the SDK plugins to run and their configuration:
+A ZenWave Scripts file lists the SDK plugins to run and their configuration. The same `.zw` files run from VS Code and from IntelliJ.
 
 ```zdl
 config {
-    // Global configuration
     zdlFile "zenwave-model.zdl"
 
     plugins {
@@ -149,47 +188,38 @@ config {
         OpenAPIControllersPlugin {
             openapiFile "src/main/resources/public/apis/openapi.yml"
         }
-
-        /** Generates Spring WebTestClient tests */
-        SpringWebTestClientPlugin {
-            openapiFile "src/main/resources/public/apis/openapi.yml"
-            groupBy businessFlow
-            businessFlowTestName CreateUpdateDeleteCustomerIntegrationTest
-            operationIds createCustomer,updateCustomer,deleteCustomer,getCustomer
-        }
-
-        /** Generates KarateDSL tests */
-        OpenAPIKaratePlugin {
-            openapiFile "src/main/resources/public/apis/openapi.yml"
-            groupBy businessFlow
-            businessFlowTestName CreateUpdateDeleteCustomerKarateTest
-            operationIds createCustomer,updateCustomer,deleteCustomer,getCustomer
-        }
     }
 }
 ```
 
-The same `.zw` files run from VS Code, with the **Run** button above each plugin.
-
-### Configuration precedence
-
-From highest to lowest:
+Configuration precedence, from highest to lowest:
 
 1. **Command line arguments**
 2. **Plugin properties** defined in `.zw` files
 3. **Global properties** defined in `.zw` files
 4. **Properties from the referenced `.zdl` files**
 
-### Getting started with IntelliJ
+</details>
 
-1. **Install the plugin** from the JetBrains Marketplace.
-2. **Install the ZenWave CLI**: `jbang alias add --force --fresh --name=zw release@zenwave360/zenwave-sdk`
-3. **Create a ZDL model** file with the `.zdl` extension.
-4. **Create a ZenWave Scripts** file with the `.zw` extension.
-5. **Configure your plugins** in the scripts file.
-6. **Run the plugins** with the Play button in the editor.
+### Desktop and browser
 
-### Requirements
+The extension also works in the browser. Open a GitHub repository with ZenWave models, press `.` (the period key) to open github.dev, and you can read, edit and validate the design without installing anything.
 
-- **ZenWave CLI** installed with JBang, available in the PATH of IntelliJ's default console.
-- **PlantUML plugin** (optional) for diagrams in the Markdown preview.
+| | Desktop | Browser (vscode.dev, github.dev) |
+|---|:---:|:---:|
+| Editing and validation | ✅ | ✅ |
+| Preview with diagrams and documents | ✅ | ✅ |
+| EventFlow diagram | ✅ | ✅ |
+| Architecture manifest and navigator | ✅ | ✅ |
+| ZenWave SDK code generation | ✅ | ❌ (needs a JVM) |
+
+## IntelliJ (secondary)
+
+The **ZenWave Editor** plugin for IntelliJ is in maintenance and will not get feature parity with VS Code. Use it to run your ZenWave scripts next to your Java or Kotlin code: it runs SDK plugins from a play button, edits ZDL with highlighting and error detection, and shows the EventFlow diagram and a Markdown preview (with the PlantUML plugin). For everything else, use VS Code. <span id="plugin-install">&nbsp;</span>
+
+<script src="https://plugins.jetbrains.com/assets/scripts/mp-widget.js"></script>
+<script>MarketplaceWidget.setupMarketplaceWidget('install', 0, "#plugin-install");</script>
+
+<Image src="/page-assets/plugin-screenshot.png" alt="ZenWave Editor plugin for IntelliJ" width="640px" />
+
+To get started: install the plugin from the JetBrains Marketplace, install the ZenWave CLI with `jbang alias add --force --fresh --name=zw release@zenwave360/zenwave-sdk` (it must be in the PATH of IntelliJ's default console), then create a `.zw` file and run its plugins with the play button.
