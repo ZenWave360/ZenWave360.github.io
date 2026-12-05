@@ -99,7 +99,9 @@ const check = (from, base, kind, raw, { anchors = true } = {}) => {
 };
 
 const srcsetUrls = (v) => v.split(/,\s+/).map((s) => s.trim().split(/\s+/)[0]).filter(Boolean);
-const cssUrls = (text) => [...text.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g)].map((m) => m[2]);
+const cssUrls = (text) => [...text.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g)]
+    .map((m) => m[2])
+    .filter((u) => !/^(#|%23)/.test(u)); // in-document SVG references
 
 for (const file of html) {
   const base = toUrlPath(file);
