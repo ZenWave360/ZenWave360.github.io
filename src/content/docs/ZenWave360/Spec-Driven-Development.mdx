@@ -26,7 +26,7 @@ So ZenWave puts a domain model at the center of the spec. Business flows, bounde
 3. **Humans review projections, not prose.** Diagrams, state machines, sequence diagrams per branch, API contracts and generated code are projections of the same model, and they are faster to validate than a document.
 4. **Approved means approved.** Agents treat as decided only what is in the approved, tagged baseline.
 5. **Agents challenge the model but never edit it.** When implementation shows the model is wrong, agents stop and propose a change. A human decides.
-6. **Agents make tests pass. They don't decide what passing means.** Expected results come from the model and from test data a human validated.
+6. **Agents make tests pass, but they don't decide what passing means.** Expected results come from the model and from test data a human validated.
 7. **Humans review evidence, not code.** At the end of an autonomous run the human gets reports, test results and open proposals, not a diff to read line by line.
 8. **One batch at a time.** Both loops run in parallel on different batches of flows.
 9. **Generate what is deterministic.** A generator turns the approved model into most of the code and its tests, in seconds and with no tokens. Agents write only what is left.
@@ -41,7 +41,7 @@ A spec in DDD as code has three levels. Each maps to a practice teams already us
 |---|---|---|---|
 | Flow model | What the business does across services: policies (`when <event> do <command>`), outcomes, failures, compensations | [ZFL](/docs/event-driven-design/zenwave-flow-language/) | Process modelling |
 | Domain model | How one bounded context is built: aggregates, entities, commands, domain events, state transitions | [ZDL](/docs/event-driven-design/zenwave-domain-language/) | Software design |
-| API contracts | What each context exposes and publishes | [OpenAPI](/API-First/OpenAPI/), [AsyncAPI](/API-First/AsyncAPI/) | – |
+| API contracts | What each context exposes and publishes | [OpenAPI](/API-First/OpenAPI/), [AsyncAPI](/API-First/AsyncAPI/) | |
 
 The same command or event has the same name in the flow, the bounded context and the contract, so the three levels work as a structured ubiquitous language. Their references connect them into one graph.
 
@@ -60,7 +60,7 @@ A model that parses can be turned into code deterministically. [ZenWave SDK](/do
 
 Generating less code with AI is how you avoid AI slop. Agents copy the patterns they find in the repository. If the structure was generated from your best templates, the agents keep those patterns, and quality stays consistent as the code grows. Generation takes seconds, uses no tokens and gives the same output every time.
 
-The generator stops at structure. It cannot know what `reserveStock` means, so it cannot implement it. That last mile is left to people or to LLMs, and its spec is the natural-language `rules` inside the model. A `rules` block can name the aggregate it is about (in ZFL, also a view across aggregates). `@invariant` marks a rule that must hold in every state.
+The generator stops at structure, because it cannot know what `reserveStock` means and so it cannot implement it. That last mile is left to people or to LLMs, and its spec is the natural-language `rules` inside the model. A `rules` block can name the aggregate it is about (in ZFL, also a view across aggregates). `@invariant` marks a rule that must hold in every state.
 
 From the Orders bounded context of Arcadia Editions:
 
@@ -100,7 +100,7 @@ Commands and policies name the rules they apply with `@rules(...)`. Syntax: [ZDL
 
 {/* TODO(ivan): confirm what tooling does with @invariant today (lint, test scenarios, formal verification) and link the rules reference from spec L once it exists. */}
 
-This is the difference from MDA. An MDA transformer understands structure but not semantics, so the model had to be complete and every gap broke the pipeline. Here the model gives the structure and the vocabulary, and an LLM fills in the semantics. When it cannot, it sends a proposal back (see [When the model is wrong](#when-the-model-is-wrong)).
+This is where it differs from MDA. An MDA transformer understands structure but not semantics, so the model had to be complete and every gap broke the pipeline. Here the model gives the structure and the vocabulary, and an LLM fills in the semantics. When it cannot, it sends a proposal back (see [When the model is wrong](#when-the-model-is-wrong)).
 
 More in [DDD as Code + SDD](https://ivangsa.com/articles/ddd-as-code-sdd-domain-models-instead-of-markdown/#code-generation-is-optional).
 
@@ -113,13 +113,13 @@ More in [DDD as Code + SDD](https://ivangsa.com/articles/ddd-as-code-sdd-domain-
 | [Implement & Verify](#implement--verify-the-away-from-keyboard-loop) (AFK) | Agents | Working, tested code; review reports; model-change proposals | The [exit criteria](#exit-criteria) pass | Any agentic loop that takes the models as its spec |
 | [Navigate](#navigate) | Humans and agents | Understanding of the whole architecture | Never: it runs alongside | [zenwave-architecture](https://github.com/ZenWave360/zenwave-architecture), ZenWave Platform |
 
-The stages form a cycle: for an existing system, Navigate is the input to Discover.
+The stages form a cycle: for an existing system, Navigate is the input to Discover. The approach on one page: [When Code Is Cheap](https://ivangsa.com/agentic-engineering/).
 
 ## Discover
 
 Discovery comes before the loops. It can start with a **PRD**, which seeds an agentic interview: the agent asks, you decide. It continues with an **Event Storming** session between technical and domain experts. The findings become a first ZFL draft of each flow.
 
-Prose is fine here. The PRD and research notes are inputs to the design. Agents in the AFK loop never read them, and once the models are approved the PRD is deleted so it can't mislead the next agent.
+Prose is fine here, because the PRD and research notes are only inputs to the design. Agents in the AFK loop never read them, and once the models are approved the PRD is deleted so it can't mislead the next agent.
 
 **Ends when** a flow can be written as a first ZFL draft.
 
@@ -150,7 +150,7 @@ Tasks are sliced vertically along the paths of the flow, happy path first, so ev
 - states its **difficulty**, so it can be routed to a suitable model;
 - states its **blockers**, the tasks it depends on.
 
-Tasks don't describe behavior in prose. The model already does.
+Tasks don't describe behavior in prose, because the model already does.
 
 ### The gate
 
@@ -261,9 +261,9 @@ More in [From Event Storming to a model your agents can read](https://ivangsa.co
 | `zenwave-gate-check` | gate | The checklist before tagging the baseline |
 | `zenwave-implement-task`, `zenwave-review-slice`, `zenwave-model-gap` | AFK | Implementer, reviewer and proposal skills |
 
-It also ships an orchestrator agent for the AFK loop. You start it and talk to it, so it does not run unattended. To run agents unattended, use a loop runner outside zenwave-sdd. The board and the skills work with it.
+It also ships an orchestrator agent for the AFK loop, but you start it and talk to it, so it does not run unattended. If you want agents to run unattended, use a loop runner outside zenwave-sdd; the board and the skills work with it.
 
-The skills are early, extracted from [Arcadia Editions](https://ivangsa.com/articles/arcadia/), where this method is tested end to end.
+The skills are early, extracted from [Arcadia Editions](https://ivangsa.com/articles/arcadia/), where this method is tested end to end. The grilling interview it starts with is described in [Two loops: Model-Driven Human in the Loop](https://ivangsa.com/articles/sdd-two-loops-model-driven-human-in-the-loop/#everything-starts-with-business-discovery).
 
 ## Without a generator
 
@@ -273,6 +273,8 @@ ZenWave SDK targets Spring Boot, in Java and Kotlin. In other stacks the method 
 - the task list starts from a blank slate;
 - the gate drops its last check;
 - the AFK loop writes all of the code instead of the last ~20%, still from a structured blueprint.
+
+More in [DDD as Code + SDD: code generation is optional](https://ivangsa.com/articles/ddd-as-code-sdd-domain-models-instead-of-markdown/#code-generation-is-optional).
 
 ## Hard rules and optional practices
 
@@ -284,6 +286,8 @@ Hard rules:
 - nothing crosses into the AFK loop without passing the gate.
 
 Optional practices: the generator, zenwave-sdd, the board backend (a Markdown list, a folder of task files, Jira, GitHub issues), routing by difficulty, and the extra exit check.
+
+More in [DDD as Code + SDD: the baseline and the rules for whoever implements it](https://ivangsa.com/articles/ddd-as-code-sdd-domain-models-instead-of-markdown/#the-baseline-and-the-rules-for-whoever-implements-it).
 
 ## Further reading
 
