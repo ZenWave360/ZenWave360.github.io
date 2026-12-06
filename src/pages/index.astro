@@ -59,28 +59,28 @@ const sdk = {
   imageHeight: 1045,
   points: [
     {
-      label: 'From ZDL',
-      text: 'A complete Spring Boot backend, plus draft OpenAPI and AsyncAPI.',
+      label: 'Model',
+      text: 'EventStorming and DDD as code: business flows in ZFL, domain design in ZDL, all in plain text.',
       icon: '/zenwave-brand/zdl-website-diagram-icon.png',
       accent: '#d99100',
     },
     {
-      label: 'From OpenAPI',
-      text: 'Spring MVC controllers, WebTestClient and Karate tests.',
-      icon: '/logos/openapi-logo.svg',
+      label: 'Generate',
+      text: 'A deterministic SDK for your own architecture and stack. Consistency and code quality by design.',
+      icon: '/zenwave-brand/zenwave-logo.svg',
       accent: '#3b75d1',
     },
     {
-      label: 'From AsyncAPI and Avro',
-      text: 'Typed Spring Kafka and Spring Cloud Stream producers and consumers.',
-      icon: '/logos/asyncapi-logo.png',
-      accent: '#14a39a',
+      label: 'Build with agents',
+      text: 'Specs your agent can hold and reason with: aggregates, commands, events and state machines.',
+      icon: '/zenwave-brand/agents-icon.svg',
+      accent: '#a855f7',
     },
     {
-      label: 'Event-driven modular monoliths',
-      text: 'Spring Modulith modules with domain events and a transactional outbox.',
-      icon: '/logos/modutlith.png',
-      accent: '#55a447',
+      label: 'Contracts',
+      text: 'OpenAPI, AsyncAPI and Avro, from the model to the spec.',
+      icon: '/logos/openapi-logo.svg',
+      accent: '#14a39a',
     },
   ],
 };
@@ -249,6 +249,7 @@ const referenceCards = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/zenwave-brand/zenwave-logo.svg" />
     <title>ZenWave 360 | Model-driven development for Spring Boot</title>
     <meta
       name="description"
@@ -279,7 +280,7 @@ const referenceCards = [
         <div class="home-shell home-hero__grid">
           <div class="home-hero__copy">
             <div class="hero-eyebrow">
-              <p class="eyebrow">Model-driven development for Spring Boot</p>
+              <p class="eyebrow">Domain Models as Specs</p>
               <span class={`maturity-badge ${maturityBadgeClass(sdk.badge)}`}>{sdk.badge}</span>
             </div>
             <h1 id="hero-title">
@@ -287,7 +288,7 @@ const referenceCards = [
               <span>Generate the boring parts.</span>
             </h1>
             <p class="hero-lede">
-              Describe your services in ZDL, OpenAPI and AsyncAPI. ZenWave SDK generates Spring Boot services, event adapters, tests and infrastructure that stay aligned with the model.
+              <span style="color: var(--home-highlight); font-weight: 600">Domain-Driven Design as Code.</span> Structured and compact specs<br class="lede-break" /> for you, your agents and a deterministic SDK.
             </p>
 
             <ul class="sdk-points">
@@ -647,6 +648,12 @@ const referenceCards = [
 
   #hero-title span {
     display: block;
+  }
+
+  @media (max-width: 640px) {
+    .lede-break {
+      display: none;
+    }
   }
 
   .hero-lede {
