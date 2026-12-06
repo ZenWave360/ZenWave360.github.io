@@ -1,0 +1,94 @@
+---
+title: "Build with agents"
+description: "Use your ZDL and ZFL models as the spec for your coding agent. zenwave-sdd installs skills for Claude Code, Codex and Grok that challenge the models with you, plan the work and implement it, test first."
+slug: "/docs/build-with-agents/"
+---
+
+# Build with agents
+Hand your model to your agent
+
+Your models are the spec. A whole e-commerce of five microservices is about 14k tokens of ZFL and ZDL, so your agent can hold all of it in context and reason over its aggregates, commands, events and state machines. The business `rules` in the models are what it implements.
+
+[zenwave-sdd](https://github.com/ZenWave360/zenwave-sdd) is a set of skills and agents for Claude Code, Codex and Grok that work from those models. You stay in the loop while the models are designed and approved. After that, the agents implement them.
+
+Why models instead of Markdown specs: [Spec-Driven Development with Domain Models](/docs/spec-driven-development/).
+
+## What you need
+
+- A git repository for your project, and one or more of Claude Code, Codex and Grok.
+- [ZenWave Platform for VS Code](/zenwave-platform/), to read, validate and see the models the agents write with you.
+- The [ZenWave CLI](/docs/zenwave-sdk/getting-started/#install-the-cli), to lint the models. Optionally, to generate the backend with ZenWave SDK.
+- For Spring Boot projects: a JDK, Maven and Docker.
+
+## 1. Install zenwave-sdd
+
+From the root of your project:
+
+```bash
+(
+  TAG="main" # tag or branch
+  TMP_DIR=$(mktemp -d) || exit 1
+  trap 'rm -rf "$TMP_DIR"' EXIT
+
+  git clone -q --depth 1 --branch "$TAG" https://github.com/ZenWave360/zenwave-sdd "$TMP_DIR" &&
+  bash "$TMP_DIR/install.sh" # --agents claude,codex,grok (default: all three)
+)
+```
+
+It installs the skills for each agent, the `orchestrator`, `implementer` and `reviewer` agents, and the ZDL lint and board checkers in `.zenwave/bin`. It creates, only if missing, `docs/zenwave-sdd-overlay.md`, `.zenwave/routing.md`, `AGENTS.md` and `CLAUDE.md`. Run it again with a newer tag to upgrade, and review `git diff`.
+
+Fill in `docs/zenwave-sdd-overlay.md`: where the models are, whether the project is microservices or a modulith, and the commands to compile, test and lint. Every skill reads it first.
+
+## 2. Design the models with your agent
+
+Bring what you have: a brief, Event Storming pictures, meeting notes.
+
+```text
+/zenwave-grill-domain docs/brief.md
+```
+
+The agent interviews you, with a recommended answer for every question, until the flows, bounded contexts, commands, events and rules are decided. Then it writes a glossary, ADRs, one ZFL file per business flow and one ZDL model per bounded context, linted. You review them in the editor and change what you need.
+
+Already have a project with models and code? Grill the new flow and extend the existing models with `/zenwave-extend-models`.
+
+## 3. Challenge the models
+
+```text
+/zenwave-grill-models place-order-flow
+```
+
+The agent lints the models and looks for contradictions, fields with no source, branches that never end and side effects that are never compensated. It asks you about each one and changes the models only when you decide. Repeat until there are no questions left.
+
+## 4. Generate the structure (optional)
+
+With [ZenWave SDK](/docs/zenwave-sdk/getting-started/), generate the deterministic part from the models: entities, services, controllers, event producers and listeners, and tests. Your agent then writes only the business logic on top of it. Without the SDK, the agent writes everything from the models.
+
+## 5. Plan, approve and hand over
+
+```text
+/zenwave-tasks-from-models place-order-flow            # no code yet
+/zenwave-tasks-from-code-and-models place-order-flow   # code already there
+/zenwave-gate-check place-order-flow
+```
+
+The board in `docs/tasks.md` has one vertical slice per path of the flow, the happy path first. The gate check confirms that the models were challenged and the board approved, and gives you the commands to tag the baseline. The tag is the contract: from there, agents never change the models.
+
+{/* TODO(ivan): test data (/zenwave-test-data, /zenwave-test-scenarios) is a step of the README for JPA projects. Add it here or leave it to the repository? */}
+
+## 6. Let the agents implement it
+
+```bash
+claude --agent orchestrator
+```
+
+The orchestrator hands each task to an implementer agent in its own clone, checks the result, runs the focused tests, merges it and sends each finished slice to a reviewer. You choose which agent and model take each kind of work in `.zenwave/routing.md`. Implementers write the failing test first, from the approved test data, then the code.
+
+When a model turns out to be wrong, a worker does not change it: it writes a proposal in `docs/proposals/` and the task waits for your decision. When everything is done, you review and merge the branch.
+
+## Learn more
+
+- [zenwave-sdd on GitHub](https://github.com/ZenWave360/zenwave-sdd): the full workflow, every skill, and the files it adds to your project.
+- [Spec-Driven Development with Domain Models](/docs/spec-driven-development/): why the models are the spec.
+- [Arcadia Editions](/docs/examples/eda-examples/arcadia-microservices/): a whole e-commerce modeled in ZFL and ZDL, with its rules.
+
+{/* TODO(ivan): zenwave-sdd status. The README says the skills and orchestrator are new and being validated on Arcadia Editions and Pista Aberta. Say so on this page? */}

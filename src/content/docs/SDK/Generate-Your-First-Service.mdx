@@ -1,0 +1,357 @@
+---
+title: "Generate your first service"
+description: "Generate your first Spring Boot service from a ZDL model, with an OpenAPI REST API, AsyncAPI domain events and tests."
+slug: "/docs/zenwave-sdk/getting-started/"
+---
+
+import RemoteCode from '../../../components/RemoteCode.astro';
+
+# Generate your first service
+Generate a Spring Boot service from a ZDL model with ZenWave SDK
+
+New to ZDL? Start with [Getting Started](/docs/getting-started/): write a model and see it as diagrams, no JDK needed. Then come back here to generate it.
+
+## What you will build
+
+You will write one small ZDL model and generate a Spring Boot service from it. The service exposes a REST API defined with OpenAPI, publishes domain events documented with AsyncAPI, and comes with unit and integration tests.
+
+## Prerequisites
+
+- [Java 17+](https://sdkman.io/jdks)
+- [Maven](https://sdkman.io/sdks#maven) (or Gradle, see [Maven & Gradle Support](/zenwave-sdk/zenwave-sdk-maven-plugin/))
+- [JBang](https://sdkman.io/sdks#jbang)
+
+We recommend [SDKMAN!](https://sdkman.io/) to install all of them.
+
+Temurin (Eclipse) is a good open-source option for the Java JDK.
+
+Recommended: [ZenWave Platform for VS Code](https://marketplace.visualstudio.com/items?itemName=ZenWave360.zenwave-platform), to edit and validate your models and see them as diagrams. See [Editor support](#editor-support).
+
+{/* TODO: the ZenWave archetype README lists Java 25+ for archetype-generated projects. Confirm the minimum Java version for this page. */}
+
+## Install the CLI
+
+Use JBang to install an _evergreen_ self-updating CLI for the ZenWave SDK.
+
+```bash
+jbang alias add --force --fresh --name=zw release@zenwave360/zenwave-sdk
+```
+
+**NOTE:** You can install ZenWave versions from different channels: `release` for the latest stable version and `snapshots` for development versions. They can be installed side by side using different `--name=<alias>` values, or independently.
+
+```bash
+jbang alias add --force --fresh --name=zw-snapshots snapshots@zenwave360/zenwave-sdk
+```
+
+### Snapshot versions
+
+ZenWave snapshots (`-SNAPSHOT` versions built from the `develop` branch of each ZenWave project) are published to the Maven repository
+[https://www.zenwave360.io/maven-snapshots/](https://www.zenwave360.io/maven-snapshots/). They are not published to Maven Central.
+The `snapshots` JBang channel already uses this repository.
+
+To use ZenWave snapshots, such as the `zenwave-sdk-maven-plugin` or the ZenWave DSL libraries, from your own build, add the repository.
+
+Maven (`pom.xml`):
+
+```xml
+<repositories>
+    <repository>
+        <id>zenwave-snapshots</id>
+        <url>https://www.zenwave360.io/maven-snapshots/</url>
+        <releases><enabled>false</enabled></releases>
+        <snapshots><enabled>true</enabled></snapshots>
+    </repository>
+</repositories>
+<pluginRepositories>
+    <pluginRepository>
+        <id>zenwave-snapshots</id>
+        <url>https://www.zenwave360.io/maven-snapshots/</url>
+        <releases><enabled>false</enabled></releases>
+        <snapshots><enabled>true</enabled></snapshots>
+    </pluginRepository>
+</pluginRepositories>
+```
+
+Gradle (`build.gradle.kts`):
+
+```kotlin
+repositories {
+    mavenCentral()
+    maven("https://www.zenwave360.io/maven-snapshots/") { mavenContent { snapshotsOnly() } }
+}
+```
+
+Snapshots change with every build and are kept for a short time; use released versions for anything you depend on.
+
+## Use your own Spring Boot project
+
+ZenWave SDK generates business code and tests with no exotic dependencies. It works with any Spring Boot project.
+
+You can start from a fresh project on [start.spring.io](https://start.spring.io) or from a project you already have.
+
+The simplest setup is a single-module Maven or Gradle project. This is a recommendation, not a requirement. Multi-module Maven projects also work, but you need to point each generator to the right module folder.
+
+{/* TODO: confirm the Spring Boot, Hibernate, MongoDB and Spring Cloud versions currently tested with ZenWave SDK. */}
+
+### Start from a ZenWave archetype
+
+For the fastest start, use the ZenWave archetypes. They are kept up to date and come with the OpenAPI Generator and ZenWave SDK Maven plugins already configured. You choose JPA or MongoDB, Kafka and Spring Modulith when you generate the project.
+
+Java:
+
+```bash
+mvn archetype:generate \
+  -DarchetypeCatalog=internal \
+  -DarchetypeGroupId=io.zenwave360.archetypes \
+  -DarchetypeArtifactId=zenwave-java-archetype \
+  -DarchetypeVersion=RELEASE \
+  -DinteractiveMode=true
+```
+
+Kotlin (see [Kotlin Backend Application](/zenwave-sdk/plugins/customizations/kotlin-backend-application/)):
+
+```bash
+mvn archetype:generate \
+  -DarchetypeCatalog=internal \
+  -DarchetypeGroupId=io.zenwave360.archetypes \
+  -DarchetypeArtifactId=zenwave-kotlin-archetype \
+  -DarchetypeVersion=RELEASE \
+  -DinteractiveMode=true
+```
+
+Maven asks for the project name, description, `artifactId`, `groupId` and `package`. Then it asks which features to include:
+
+```
+[FEATURE] Support for JPA? y
+[FEATURE] Support for MONGODB? n
+[FEATURE] Support for KAFKA? n
+[FEATURE] Support for MODULITH? y
+```
+
+Choose exactly one of JPA or MongoDB. Modulith implies Kafka. See the [Java archetype](https://github.com/ZenWave360/zenwave-playground/tree/main/zenwave-java-archetype-baseapp) and [Kotlin archetype](https://github.com/ZenWave360/zenwave-playground/tree/main/zenwave-kotlin-archetype-baseapp) READMEs for all options.
+
+The generated project already contains a sample `zenwave-model.zdl` and a `zenwave-scripts.zw` with the plugin configuration.
+
+## Write your first model
+
+Create a `zenwave-model.zdl` file in the project root. This model has one aggregate, one service exposed as a REST API and one domain event. The `plugins` block in `config` lists the SDK plugins you will run in the next section.
+
+```zdl
+config {
+    title "ZenWave Customer JPA Example"
+    basePackage "io.zenwave360.example"
+    persistence jpa
+    databaseType postgresql
+
+    layout CleanHexagonalProjectLayout
+
+    // these should match the values of openapi-generator-maven-plugin
+    // used by the OpenAPIControllersPlugin and SpringWebTestClientPlugin
+    openApiApiPackage "{{basePackage}}.adapters.web"
+    openApiModelPackage "{{basePackage}}.adapters.web.model"
+    openApiModelNameSuffix DTO
+
+    plugins {
+        ZDLToOpenAPIPlugin {
+            idType integer
+            idTypeFormat int64
+            targetFile "src/main/resources/public/apis/openapi.yml"
+        }
+
+        ZDLToAsyncAPIPlugin {
+            asyncapiVersion v3
+            idType integer
+            idTypeFormat int64
+            targetFile "src/main/resources/public/apis/asyncapi.yml"
+        }
+
+        BackendApplicationDefaultPlugin {
+            includeEmitEventsImplementation true
+        }
+
+        OpenAPIControllersPlugin {
+            openapiFile "src/main/resources/public/apis/openapi.yml"
+        }
+    }
+}
+
+/**
+* Customer entity
+*/
+@aggregate
+@auditing // adds auditing fields to the entity
+entity Customer {
+    name String required maxlength(254) /** Customer name */
+    email String required maxlength(254)
+}
+
+@rest("/customers")
+service CustomerService for (Customer) {
+    @post
+    createCustomer(Customer) Customer withEvents CustomerEvent
+    @get("/{id}")
+    getCustomer(id) Customer?
+}
+
+@copy(Customer)
+@asyncapi({ channel: "CustomersChannel", topic: "customers" })
+event CustomerEvent {
+    id Long required
+    version Integer
+}
+```
+
+- `persistence` selects `jpa` or `mongodb`.
+- `layout` sets the package structure of the generated code.
+- `@rest`, `@post` and `@get` describe how the service is exposed as a REST API.
+- `withEvents` makes `createCustomer` publish `CustomerEvent`. `@asyncapi` documents it in AsyncAPI.
+
+With [ZenWave Platform for VS Code](/zenwave-platform/) installed, errors show up while you type, and **ZenWave: Open Preview** (`Ctrl+Shift+V`) shows the model as a document with diagrams. Each plugin in the `plugins` block gets a **Run** button that generates its code, as an alternative to the commands below.
+
+The full syntax is in [ZDL Domain Language](/docs/event-driven-design/zenwave-domain-language/). A larger version of this model is the [Transactional Outbox (JPA)](/docs/examples/ddd-examples/transactional-outbox-modulith-jpa/) example.
+
+## Generate
+
+Run every command from the project root.
+
+### 1. Generate OpenAPI and AsyncAPI from the ZDL
+
+```bash
+jbang zw -p io.zenwave360.sdk.plugins.ZDLToOpenAPIPlugin \
+    specFile=zenwave-model.zdl \
+    idType=integer \
+    idTypeFormat=int64 \
+    targetFile=src/main/resources/public/apis/openapi.yml
+```
+
+```bash
+jbang zw -p io.zenwave360.sdk.plugins.ZDLToAsyncAPIPlugin \
+    specFile=zenwave-model.zdl \
+    idType=integer \
+    idTypeFormat=int64 \
+    targetFile=src/main/resources/public/apis/asyncapi.yml
+```
+
+These API definitions are the source of truth for your inbound and outbound communications. You can edit them before the next step.
+
+### 2. Configure the API-first generators in `pom.xml`
+
+If you started from a ZenWave archetype, skip this step. Both generators are already configured.
+
+Otherwise, add `openapi-generator-maven-plugin` to generate Spring MVC interfaces and DTOs from `openapi.yml`. Its packages must match `openApiApiPackage` and `openApiModelPackage` in your ZDL:
+
+<RemoteCode
+  title="openapi-generator-maven-plugin in pom.xml" language="xml" visibleRange="384,420" collapsed={true}
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/pom.xml" />
+
+Then add `zenwave-sdk-maven-plugin` with the `AsyncAPIGenerator` to generate event producers and DTOs from `asyncapi.yml`. Follow [AsyncAPI Generator: Maven Usage](/zenwave-sdk/plugins/asyncapi-generator/#maven-usage). For Gradle, see [Maven & Gradle Support](/zenwave-sdk/zenwave-sdk-maven-plugin/).
+
+### 3. Generate the backend code and tests
+
+Generate the domain entities, services, repositories and their tests:
+
+```bash
+jbang zw -p BackendApplicationDefaultPlugin \
+    zdlFile=zenwave-model.zdl \
+    includeEmitEventsImplementation=true \
+    targetFolder=.
+```
+
+Generate the Spring MVC controllers that implement the OpenAPI interfaces:
+
+```bash
+jbang zw -p io.zenwave360.sdk.plugins.OpenAPIControllersPlugin \
+    openapiFile=src/main/resources/public/apis/openapi.yml \
+    zdlFile=zenwave-model.zdl \
+    targetFolder=.
+```
+
+To see all options of a plugin, run it with `--help`:
+
+```bash
+jbang zw -p io.zenwave360.sdk.plugins.BackendApplicationDefaultPlugin --help
+```
+
+## Run it
+
+Run the tests:
+
+```bash
+mvn test
+```
+
+Start the infrastructure and the application. Projects created from the archetypes include a `docker-compose.yml`:
+
+```bash
+docker-compose up -d
+mvn spring-boot:run
+```
+
+Open SwaggerUI at http://localhost:8080/swagger-ui/index.html.
+
+## What you got
+
+With `CleanHexagonalProjectLayout`, the generated code is organized under your `basePackage`:
+
+- `core.domain`: the `Customer` entity.
+- `core.inbound`: the `CustomerService` interface and its DTOs.
+- `core.outbound`: the `CustomerRepository` Spring Data interface.
+- `core.implementation`: `CustomerServiceImpl` and its mappers. It saves the entity and publishes `CustomerEvent`.
+- `adapters.web`: `CustomerApiController`, implementing the interface generated from `openapi.yml`.
+- `src/test`: `CustomerServiceTest` with an in-memory repository, repository integration tests with Testcontainers, and controller tests.
+
+OpenAPI interfaces, AsyncAPI producers and their DTOs are generated by the Maven build into `target/generated-sources`.
+
+Generated service implementations, mappers and tests are a starting point. Add your business logic and test data there. To change layouts or templates, see [Customizing Generated Code](/docs/zenwave-sdk/customizing-code/).
+
+## Next steps
+
+### Hand the rest to your agent
+
+The generated code is the structure. The business rules in your model are the spec your coding agent implements on top of it: [Build with agents](/docs/build-with-agents/). The why is in [Spec-Driven Development with Domain Models](/docs/spec-driven-development/).
+
+### Editor support
+
+Editor support is optional. ZenWave has it in two IDEs; see [ZenWave Platform: VS Code and IntelliJ](/zenwave-platform/) for the full comparison.
+
+**VS Code (recommended for modeling).** [ZenWave Platform](https://marketplace.visualstudio.com/items?itemName=ZenWave360.zenwave-platform) is the preferred editor for ZDL and ZFL models. It validates them while you type, navigates between flows, models and APIs, and shows them as documents, Mermaid diagrams and EventFlow diagrams. It also runs SDK plugins from a **Run** button, and works in the browser in vscode.dev and github.dev. It is also on [Open VSX](https://open-vsx.org/extension/ZenWave360/zenwave-platform), and is in early access as a pre-release.
+
+**IntelliJ (for running scripts).** The ZenWave Editor plugin runs each SDK plugin of a `.zw` or `.zdl` file from a play button, next to your Java or Kotlin code. It has ZDL editing support and shows diagrams. The advanced editing and validation features are in VS Code.
+
+<iframe
+  width="384"
+  height="319"
+  style={{ maxWidth: '100%' }}
+  src="https://plugins.jetbrains.com/embeddable/card/22858"
+  title="ZenWave Editor IntelliJ Plugin"
+  loading="lazy"
+></iframe>
+
+For rendering class diagrams in markdown preview, install the [PlantUML Integration](https://plugins.jetbrains.com/plugin/7017-plantuml-integration) plugin.
+
+**NOTE:** Both editors run plugins with the `jbang zw` command, so you need JBang in the PATH: in IntelliJ, in the PATH of its default console.
+
+### Examples
+
+- [AsyncAPI Shopping Cart](/docs/examples/eda-examples/asyncapi-shopping-cart/)
+- [Order Fulfillment (Kotlin)](/docs/examples/ddd-examples/order-fullillment-kotlin/)
+- [Transactional Outbox](/posts/TransactionalOutBoxWithAsyncAPIAndSpringModulith/)
+- [Clinical Tool Modulith](/docs/examples/ddd-examples/modulith-clinical-tool-jpa/)
+
+### Tutorial
+
+[DDD In Practice: From Ubiquitous Language DSL to Complete Spring Boot Kotlin Project](/posts/DDD-In-Practice_From_DSL_to_Complete_Spring-Boot_Kotlin/)
+
+### Video: Generating a Complete Spring Boot Application with ZenWave SDK
+
+<iframe
+  width="1050"
+  height="591"
+  style={{ width: '100%', height: 'auto', aspectRatio: '16 / 9' }}
+  src="https://www.youtube.com/embed/G93Mkf1xaXQ?si=XVghVSdbiy8yQA3j"
+  title="Generating a Complete Spring Boot Application with ZenWave SDK"
+  frameborder="0"
+  loading="lazy"
+  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+  allowfullscreen
+></iframe>

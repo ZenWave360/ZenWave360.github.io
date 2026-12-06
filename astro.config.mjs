@@ -63,19 +63,36 @@ export default defineConfig({
       ],
       sidebar: [
         {
-          label: '',
+          label: 'Start',
           collapsed: false,
           items: [
+            { label: 'Documentation', link: '/docs/' },
             { label: 'Getting Started', link: '/docs/getting-started/' },
+          ],
+        },
+        {
+          label: 'Model',
+          collapsed: false,
+          items: [
             { label: 'ZFL Flow Language', link: '/docs/event-driven-design/zenwave-flow-language/' },
             { label: 'ZDL Domain Language', link: '/docs/event-driven-design/zenwave-domain-language/' },
+            { label: 'OpenAPI', link: '/API-First/OpenAPI/' },
+            { label: 'AsyncAPI', link: '/API-First/AsyncAPI/' },
+          ],
+        },
+        {
+          label: 'Build with Agents',
+          collapsed: false,
+          items: [
+            { label: 'Build with agents', link: '/docs/build-with-agents/' },
             { label: 'Spec-Driven Development', link: '/docs/spec-driven-development/' },
           ],
         },
         {
-          label: 'ZenWave SDK',
+          label: 'Generate: ZenWave SDK',
           collapsed: false,
           items: [
+            { label: 'Generate your first service', link: '/docs/zenwave-sdk/getting-started/' },
             { label: 'ZenWave SDK', link: '/docs/zenwave-sdk/' },
             { label: 'Backend Application', link: '/docs/zenwave-sdk/backend-application/' },
             { label: 'Entities with JPA', link: '/docs/zenwave-sdk/jpa/' },
@@ -106,14 +123,6 @@ export default defineConfig({
             { label: 'ZDL to OpenAPI', link: '/zenwave-sdk/plugins/zdl-to-openapi/' },
             { label: 'ZDL to AsyncAPI', link: '/zenwave-sdk/plugins/zdl-to-asyncapi/' },
             { label: 'Maven & Gradle Support', link: '/zenwave-sdk/zenwave-sdk-maven-plugin/' },
-          ],
-        },
-        {
-          label: 'ZenWave & API-First',
-          collapsed: false,
-          items: [
-            { label: 'OpenAPI', link: '/API-First/OpenAPI/' },
-            { label: 'AsyncAPI', link: '/API-First/AsyncAPI/' },
           ],
         },
         {

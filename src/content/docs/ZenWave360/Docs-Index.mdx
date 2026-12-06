@@ -1,0 +1,50 @@
+---
+title: "ZenWave 360 Documentation"
+description: "Write your domain models in ZDL and ZFL, generate services from them with ZenWave SDK, or hand them to your coding agent as the spec."
+slug: "/docs/"
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+# Documentation
+One model, three ways to use it
+
+Write your domain as a model: business flows in ZFL, bounded contexts in ZDL, contracts in OpenAPI and AsyncAPI. Then generate the deterministic part with ZenWave SDK, hand the model to your agent as the spec, or both.
+
+## Start here
+
+<CardGrid>
+  <LinkCard title="Getting Started" description="Write your first model and see it as diagrams. Five minutes, no JDK." href="/docs/getting-started/" />
+  <LinkCard title="Examples" description="Complete models and the code generated from them, up to a whole e-commerce." href="/docs/examples/eda-examples/" />
+</CardGrid>
+
+## Model
+
+Your domain as compact, structured text that you, your agent and the SDK can read and check.
+
+<CardGrid>
+  <LinkCard title="ZDL Domain Language" description="One bounded context: aggregates, commands, events, state machines and business rules." href="/docs/event-driven-design/zenwave-domain-language/" />
+  <LinkCard title="ZFL Flow Language" description="Business flows across bounded contexts. Event Storming as code." href="/docs/event-driven-design/zenwave-flow-language/" />
+  <LinkCard title="OpenAPI and AsyncAPI" description="The contracts of your services, API-first." href="/API-First/OpenAPI/" />
+  <LinkCard title="ZenWave Platform" description="Edit, validate and visualize your models in VS Code, and navigate your architecture." href="/zenwave-platform/" />
+</CardGrid>
+
+## Generate
+
+A deterministic SDK for your architecture and stack. Spring Boot with Java or Kotlin, or your own generator.
+
+<CardGrid>
+  <LinkCard title="Generate your first service" description="From a ZDL model to a Spring Boot service with REST API, events and tests." href="/docs/zenwave-sdk/getting-started/" />
+  <LinkCard title="ZenWave SDK" description="What the SDK generates, and how." href="/docs/zenwave-sdk/" />
+  <LinkCard title="SDK Plugins" description="Every plugin and its options." href="/zenwave-sdk/plugins/" />
+  <LinkCard title="Build your own generator" description="Change the templates and layouts, or generate for your own stack." href="/docs/build-your-own-customization/" />
+</CardGrid>
+
+## Build with agents
+
+Your models as the spec your agent holds in context and implements.
+
+<CardGrid>
+  <LinkCard title="Build with agents" description="Install zenwave-sdd and hand your model to Claude Code, Codex or Grok." href="/docs/build-with-agents/" />
+  <LinkCard title="Spec-Driven Development" description="Why domain models make a better spec than Markdown." href="/docs/spec-driven-development/" />
+</CardGrid>
