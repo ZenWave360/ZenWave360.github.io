@@ -93,8 +93,8 @@ export default defineConfig({
           label: 'Generate: ZenWave SDK',
           collapsed: false,
           items: [
-            { label: 'Generate your first service', link: '/docs/zenwave-sdk/getting-started/' },
             { label: 'ZenWave SDK', link: '/docs/zenwave-sdk/' },
+            { label: 'Generate your first service', link: '/docs/zenwave-sdk/getting-started/' },
             { label: 'Backend Application', link: '/docs/zenwave-sdk/backend-application/' },
             { label: 'Producing Domain Events', link: '/docs/zenwave-sdk/producing-domain-events/' },
             { label: 'Consuming Async Commands', link: '/docs/zenwave-sdk/consuming-async-commands/' },

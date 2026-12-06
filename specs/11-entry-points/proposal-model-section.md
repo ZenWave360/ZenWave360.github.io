@@ -120,6 +120,10 @@ Examples      (sin cambios)
 
 - Las páginas que cambian de grupo conservan su URL (solo cambia el sidebar), salvo decisión contraria. Si se mueven URLs, redirects en `src/redirects.json`.
 
+## TODO
+
+- [ ] Crear un diagrama nuevo de "data on the inside / data on the outside" (ZFL arriba, ZDL dentro de cada bounded context, OpenAPI/AsyncAPI entre ellos) que sustituya a `/images/SDK-ModelingLanguages.{light,dark}.png`, versiones light y dark. Lo usan `/docs/` y el post del overview original del SDK.
+
 ## Pendiente de decidir
 
 - Si "Events and commands (AsyncAPI)" se escribe antes o después de reescribir Modeling Aggregates.

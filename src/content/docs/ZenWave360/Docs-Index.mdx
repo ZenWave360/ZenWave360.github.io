@@ -6,9 +6,16 @@ slug: "/docs/"
 
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 import Image from '../../../components/Image.astro';
+import Quote from '../../../components/Quote.astro';
+import QuoteAuthor from '../../../components/QuoteAuthor.astro';
 
 # Documentation
 One model, three ways to use it.
+
+<Quote>
+    The heart of software is its ability to solve domain-related problems for its users.
+    <QuoteAuthor>- Eric Evans in Domain-Driven Design</QuoteAuthor>
+</Quote>
 
 ZenWave is Domain-Driven Design as code. You write your domain as a model: compact, structured specs that you can read and review, that your agent can hold in its context, and that a deterministic SDK can generate code from. Then you use the same model three ways:
 
@@ -29,6 +36,8 @@ New here? Start with [Getting Started](/docs/getting-started/): five minutes, no
 - **[OpenAPI and AsyncAPI](/docs/zenwave-sdk/exposing-a-rest-api/)**, for the contracts between services, REST and asynchronous. This is *data on the outside*: industry standards that other teams and tools already read. You can write them by hand, or get them from your ZDL model.
 
 ## How the pieces fit
+
+From Event Storming to code and back, with the same language at every step. The original idea is on the blog: [ZenWave SDK: the original overview](/posts/ZenWave-SDK-Original-Overview/).
 
 <Image alt="Domain-Driven Design feedback loop with ZenWave" dark="/posts/ZenWave-360-Business-Domain-Modeling/ZenWave-360-DDD-Feedback-Loop-with-ZW-Products.dark.png" light="/posts/ZenWave-360-Business-Domain-Modeling/ZenWave-360-DDD-Feedback-Loop-with-ZW-Products.light.png" />
 
