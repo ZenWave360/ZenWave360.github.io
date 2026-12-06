@@ -68,6 +68,7 @@ export default defineConfig({
           items: [
             { label: 'Documentation', link: '/docs/' },
             { label: 'Getting Started', link: '/docs/getting-started/' },
+            { label: 'Existing projects', link: '/docs/existing-projects/' },
           ],
         },
         {

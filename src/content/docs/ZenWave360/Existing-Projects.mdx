@@ -1,0 +1,120 @@
+---
+title: "Existing projects"
+description: "Bring an existing system to ZenWave models: reverse engineer bounded contexts, contracts, aggregates, commands, events, state machines, rules and business flows with your coding agent, and an engineer deciding what the code does not say."
+slug: "/docs/existing-projects/"
+---
+
+# Existing projects
+From a running system to models you can read, check and build on.
+
+Most projects do not start from a blank page. They start from code, a database, some APIs and the knowledge of the team. This page is about getting from there to ZenWave models: ZFL for the business flows, ZDL for each bounded context, OpenAPI and AsyncAPI for the contracts. Once the models exist, the rest of the documentation applies.
+
+## What you can do today
+
+- **You have OpenAPI or AsyncAPI contracts.** Describe your services in an [architecture manifest](/zenwave-platform/architecture-world-model/) that points at them, and navigate the whole architecture in VS Code. A manifest with only contracts is already a world model. Your ZDL models can reference the same contracts in their `apis` block.
+- **You already have models and code, and add a business flow.** That is the brownfield path of [Build with agents](/docs/build-with-agents/#2-design-the-models-with-your-agent): grill the new flow, extend the existing models with `/zenwave-extend-models`, plan the work from code and models with `/zenwave-tasks-from-code-and-models`, and regenerate only what changed with `/zenwave-regenerate`.
+- **You have code and no models.** That is what the rest of this page is about.
+
+## Why reverse engineering needs an engineer
+
+Code shows structure, not intent. A database schema shows even less. A coding agent can read all of it and propose a model, but some questions have no answer in the sources:
+
+| Question | Why the code does not tell | What helps decide |
+|---|---|---|
+| Which entities form an aggregate, and which one is the root? | JPA cascades and foreign keys follow persistence convenience, not consistency boundaries. | Which changes must be atomic; what the business calls "one thing". |
+| Is a relationship one-to-many or many-to-one, and who owns it? | Bidirectional mappings and join tables hide the direction. A schema has only foreign keys. | How the business talks about it; which side is created first. |
+| Entity or value object? | Both are classes with a table or an embedded column. | Whether it has identity and a lifecycle of its own. |
+| Where does a bounded context end? | Packages and modules follow the team's history; one database is shared by several contexts. | Language that changes meaning across teams; who owns which data. |
+| Is this `if` a business rule or an accident? | Validations, workarounds and dead branches look the same. | Product owners, tests, incident history. |
+| Is this status field a state machine? | Transitions are scattered across services, sometimes implicit. | The states the business names, and the transitions it allows. |
+| Is this message a command or an event? | Both are "send a message to a topic". | Whether it can be rejected, and who owns it. |
+
+So the agent proposes and asks, and an engineer decides. Every decision that is not obvious is written down as an ADR, like in the rest of the [Build with agents](/docs/build-with-agents/) workflow.
+
+### What to give the agent besides the code
+
+The more intent you can bring, the fewer questions are left:
+
+- **Tests.** They are the closest thing to executable intent: which cases matter and what the outcome must be.
+- **The database schema, and some real data.** Which columns are always filled, which states actually occur.
+- **Existing documentation**: ADRs, wikis, API docs, tickets, runbooks.
+- **Event Storming results**, or a short session with the team on the flows you are about to model.
+- **API consumers and message traffic**: who calls what, which topics are read by whom.
+- **Git history**: what changes together usually belongs together.
+- **People.** The engineer running the skills, and a domain expert for the questions the engineer cannot answer.
+
+## The reverse-engineering skills
+
+> **Planned.** These skills are being designed as part of [zenwave-sdd](https://github.com/ZenWave360/zenwave-sdd). This section describes what each one will do. Until they are released, you can follow the same steps with your coding agent and the [ZDL for agents](/docs/event-driven-design/zenwave-domain-language/for-agents/) reference.
+
+{/* TODO(ivan): skill names are provisional. Decide names, order and which ones merge. */}
+
+Each skill works on one aspect, proposes, asks the engineer about what it cannot decide, and writes the model. They run in this order, because each one builds on the previous one.
+
+### 1. Map the bounded contexts
+
+Reads the modules, packages, databases, APIs and topics, and proposes the bounded contexts and their boundaries.
+
+- **Asks:** where a context ends when modules and data disagree; which team owns what; which shared tables belong to whom.
+- **Writes:** `docs/domain.md` with the contexts and a first `GLOSSARY.md`; an architecture manifest if there is none.
+
+### 2. Reverse the contracts
+
+Turns what each context already exposes into OpenAPI and AsyncAPI: REST controllers, message producers and listeners, topics.
+
+- **Asks:** which endpoints and messages are public contracts and which are internal; whether each message is a command or an event.
+- **Writes:** one OpenAPI and one AsyncAPI definition per context, or links to the ones that already exist.
+
+The contracts come first because they are the part other teams depend on: the model must match them.
+
+### 3. Reverse the domain model
+
+Reads entities, repositories and the schema, and proposes the ZDL of each context: aggregates, entities, value objects, fields, relationships.
+
+- **Asks:** the questions in the table above, one aggregate at a time: the root, the boundary, the direction and owner of each relationship, entity or value object.
+- **Writes:** the entities and aggregates of each ZDL, linted.
+
+### 4. Reverse the commands and events
+
+Reads services, use cases and handlers, and proposes the `service` of each aggregate: its commands, the events each one publishes with `withEvents`, and the listeners for events of other contexts.
+
+- **Asks:** which methods are business commands and which are plumbing; which side effects are events other contexts care about.
+- **Writes:** services, commands, events and listeners in each ZDL, consistent with the contracts of step 2.
+
+### 5. Reverse the state machines
+
+Finds status fields and the code that changes them, and proposes `@lifecycle` and `@transition`.
+
+- **Asks:** which states and transitions the business allows, when the code allows more, or fewer.
+- **Writes:** the lifecycle of each aggregate, and the transition of each command.
+
+### 6. Reverse the rules
+
+Reads validations, guards and tests, and proposes the `rules` and `@invariant` of each aggregate and service, in plain language.
+
+- **Asks:** for each candidate, whether it is a business rule, a technical check or an accident. This is where the engineer's time is best spent.
+- **Writes:** the `rules` blocks, with the command that applies each rule. Rules with no test are listed for review.
+
+### 7. Reverse the business flows
+
+Follows commands, events and listeners across contexts, and proposes one ZFL file per business flow, with its outcomes.
+
+- **Asks:** where a flow starts and ends; which branches are real outcomes; which compensations are missing.
+- **Writes:** the ZFL flows, linted against the ZDL models.
+
+### 8. Check the models against the system
+
+Before the models become the spec, they are challenged like any other model, with [`/zenwave-grill-models`](/docs/build-with-agents/#3-challenge-the-models), and compared with the running system.
+
+- **Checks:** every public endpoint and message is in a contract; every contract operation maps to a command; tests cover the rules; regenerating from the model does not contradict the existing code.
+- **Writes:** the list of differences, each one fixed in the model or recorded as a known gap.
+
+From here the project is an existing project with models, and new work follows the brownfield path of [Build with agents](/docs/build-with-agents/).
+
+## Deterministic tools
+
+Earlier versions of ZenWave SDK had generators that read Java classes and produced JDL or AsyncAPI (`java-to-jdl`, `java-to-asyncapi`). They only see structure, so they answer none of the questions above, and they are going to be deprecated in favor of the skills on this page.
+
+To get a first list of entities from a database schema, the JHipster database reverse-engineering tooling can produce a JDL file to start from. Treat its output as an inventory, not as a model: the aggregates, relationships and rules still need the steps above.
+
+{/* TODO(ivan): link to the JHipster database reverse-engineering tool. */}
