@@ -122,8 +122,8 @@ A cart has lines. ZDL gives you two ways to model them with JPA, and the choice 
 
 How to pick one:
 
-- **JPA has no embedded arrays.** An `@embedded` entity maps to JPA `@Embeddable`, which works for a single value (`total Money`) but not for a list. For a list you need either a JSON column (`@json`) or a relationship. With MongoDB the question does not exist: arrays of embedded entities are nested documents (see [MongoDB](/docs/zenwave-sdk/mongodb/)).
-- **The aggregate boundary.** `@json` lines are value objects: no identity, saved and loaded with the cart, always whole. The aggregate root is the only way to reach them. A `@OneToMany` item entity has its own id and table, which suits lines with their own identity or lifecycle. It is still part of the aggregate: it gets no repository, and persistence cascades from the root. See [Entities with JPA](/docs/zenwave-sdk/jpa/).
+- **JPA has no embedded arrays.** An `@embedded` entity maps to JPA `@Embeddable`, which works for a single value (`total Money`) but not for a list. For a list you need either a JSON column (`@json`) or a relationship. With MongoDB the question does not exist: arrays of embedded entities are nested documents (see [MongoDB](/docs/zenwave-sdk/persistence/#mongodb)).
+- **The aggregate boundary.** `@json` lines are value objects: no identity, saved and loaded with the cart, always whole. The aggregate root is the only way to reach them. A `@OneToMany` item entity has its own id and table, which suits lines with their own identity or lifecycle. It is still part of the aggregate: it gets no repository, and persistence cascades from the root. See [Persistence: JPA](/docs/zenwave-sdk/persistence/#jpa).
 - **Querying the lines.** A JSON column is read and written as a whole. Queries such as "every cart that contains sku X" need database-specific JSON functions. A `@OneToMany` table can be queried, indexed and joined like any other table. The JSON list also keeps the order of the lines; the generated `@OneToMany` is a `Set`.
 
 The cart's lines are small, have no identity beyond their `sku`, and are always read with the cart, so `@json` fits. Because the JSON column is one value, the service implementation replaces the list instead of changing a line in place.
@@ -400,6 +400,6 @@ To regenerate after changing the model, run the plugins of `zenwave-scripts.zw` 
 ## Further reading
 
 - [ZDL Domain Language reference](/docs/event-driven-design/zenwave-domain-language)
-- [Entities with JPA](/docs/zenwave-sdk/jpa/) and [MongoDB](/docs/zenwave-sdk/mongodb/)
+- [Persistence: JPA and MongoDB](/docs/zenwave-sdk/persistence/)
 - [Producing Domain Events](/docs/zenwave-sdk/producing-domain-events), [Consuming Async Commands and Events](/docs/zenwave-sdk/consuming-async-commands) and [Exposing a REST API](/docs/zenwave-sdk/exposing-a-rest-api)
 - [BackendApplicationDefaultPlugin](/zenwave-sdk/plugins/backend-application-default/) options

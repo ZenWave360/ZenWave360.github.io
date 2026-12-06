@@ -1,0 +1,121 @@
+---
+title: "Architecture world model"
+description: "Describe your architecture in one manifest, zenwave-architecture.yml, and navigate every domain, service, model and contract across repositories from VS Code or vscode.dev. Agents read the same model."
+slug: "/zenwave-platform/architecture-world-model/"
+---
+
+import Image from '../../components/Image.astro';
+import RemoteCode from '../../components/RemoteCode.astro';
+
+# Architecture world model
+Your whole architecture, navigable, for people and agents.
+
+Your architecture is spread across dozens of repositories: domain models, business flows, OpenAPI and AsyncAPI contracts, schemas, documents. Each team knows its own piece. Nobody, person or agent, can see how the pieces fit together without opening file after file.
+
+ZenWave Platform makes the big picture of your system **explicit, connected and navigable**, for people and for agents.
+
+<Image src="/page-assets/zenwave-platform/architecture-navigator-light.webp" alt="ZenWave for VS Code: the architecture navigator shows domains, subdomains and services with their artifacts, docs and consumers, next to an AsyncAPI contract and its preview" />
+
+## The architecture manifest
+
+It starts with one YAML file, `zenwave-architecture.yml`. It describes your architecture as a tree that follows the business: domain, subdomain, service. For each service it points at the artifacts that service already owns: its ZDL model, its OpenAPI and AsyncAPI contracts, and the documents that travel with them, like a summary and a changelog. Services also list their consumers, so the tree becomes a connected graph: you can start at any service and walk outward to see who reacts to it.
+
+The manifest never copies a schema, a channel or a topic. It only says where each artifact lives and how it fits into the whole. The same file resolves against the repositories checked out in your workspace while you build, and against the published artifacts once they are released: Git, an HTTP server, a Maven repository, Artifactory or Apicurio Registry, in the order you configure.
+
+<RemoteCode
+  title="arcadia-editions-architecture/zenwave-architecture.yml: Orders Checkout artifacts and consumers"
+  language="yaml"
+  url="https://github.com/arcadia-editions/arcadia-editions-architecture/blob/website-docs/2026-12/zenwave-architecture.yml"
+  visibleRange="127,146" />
+
+### Create one
+
+A minimal manifest with one domain and one service, resolved from the repositories in your workspace:
+
+```yaml
+# yaml-language-server: $schema=https://schemas.zenwave360.io/zenwave-architecture/1.0/schema.json
+
+config:
+  title: My architecture
+  contentResolution:
+    - workspace
+  sources:
+    workspace:
+      basePathExpression: "../${service.id}"
+
+domains:
+  commerce:
+    services:
+      orders:
+        docs:
+          readme: docs/README.md
+        artifacts:
+          - type: openapi
+            path: contracts/orders.openapi.yaml
+            version: 1.0.0
+```
+
+- The `$schema` line gives you validation and completion in VS Code.
+- Add Git, Maven, Artifactory or Apicurio Registry to `contentResolution` and `sources` to resolve the artifacts that are released or live in repositories you have not cloned.
+- The full format: [schema](https://schemas.zenwave360.io/zenwave-architecture/latest/schema.json) and [authoring guide](https://github.com/ZenWave360/zenwave-specs/blob/main/zenwave-architecture/source-resolution-guide.md).
+
+{/* TODO(ivan): a complete, linted example to copy, or link to arcadia-editions-architecture as the reference manifest? */}
+
+### Connect it
+
+Point the extension at your manifest with the `zenwave.workspace.manifest` setting in `.vscode/settings.json`: a path relative to the workspace folder, or absolute. Or run **ZenWave: Choose Architecture Manifest…** and pick a local file or a URL. The extension validates the manifest and the navigator shows what it declares.
+
+## The world model
+
+From the manifest and the artifacts it points at, ZenWave builds one **architectural world model**: commands, events, state machines, APIs and the flows that connect them, as one graph. Each concept has one identity, however many times it is written down:
+
+```
+ZDL:       event OrderPlaced
+AsyncAPI:  #/components/messages/OrderPlaced
+Java:      com.example.orders.events.OrderPlaced
+Kafka:     sales.orders.order-placed
+```
+
+Move a file, rename a repository, or split a contract, and the concept keeps its identity. Your sources stay the source of truth: the graph is derived from them and can always be rebuilt.
+
+You do not need ZenWave languages to start. A manifest that points at OpenAPI and AsyncAPI contracts is already a world model. ZDL domain models and ZFL business flows add aggregates, commands, events, policies and flows on top.
+
+## Navigate it in the IDE
+
+The **architecture navigator** is a sidebar panel in ZenWave for VS Code. It shows your whole architecture as a tree: domains, subdomains and services, each with its artifacts, its documents and its consumers. Open any artifact from the tree, even one that lives in a repository you never cloned: remote files open read-only, next to your own code.
+
+### Desktop and browser
+
+| | VS Code (desktop) | vscode.dev, github.dev |
+|---|:---:|:---:|
+| Architecture manifest and navigator | ✅ | ✅ |
+| Editing and validation of the models | ✅ | ✅ |
+| ZenWave SDK code generation | ✅ | ❌ (needs a JVM) |
+
+In the browser, open a repository that holds the manifest on github.dev (press `.` on GitHub) or vscode.dev, and navigate it without installing anything on your machine.
+
+{/* TODO(ivan): confirm "without installing anything" for the navigator in web mode. status.md (ME-R2) says the browser needs the manifest opened once; the end-to-end browser smoke (backlog AN/6.1) is still open. */}
+{/* TODO(ivan): differences between desktop and browser for the navigator: credentials for private sources (Record Credential), Maven/Artifactory resolution from the browser? */}
+
+## Agents get the same model
+
+Coding agents read the same world model through an API, a CLI and an MCP server. Instead of reconstructing your architecture from raw files, an agent asks for it: an overview of the workspace, a concept by its ID, what produces or consumes an event, where a concept is declared, and what is wrong with the architecture. Each answer says how ZenWave knows it, declared by a contract or inferred, so an agent can tell a fact from a guess.
+
+That puts structured specs and API contracts in the agent's context as one connected graph of actions, events and state machines. The agent works with the contracts that exist instead of inventing new ones.
+
+ZenWave answers questions about the architecture: domains, services, APIs, events, flows and contracts. It does not index method bodies. When an agent needs the code, ZenWave tells it which repository and symbol to open, and a code tool takes it from there.
+
+{/* TODO(ivan): the agent CLI. The only CLI command in the sources is `validate` (workspace-cli). Name the CLI, or say "an API and an MCP server"? */}
+{/* TODO(ivan): MCP install/packaging (mcp-adapter.md MCP-Q1 open). No install instructions until there is a link. */}
+
+> **Early access.** The architecture navigator and the agent surfaces (API, CLI, MCP) are in early access. Feedback is welcome at [GitHub Discussions](https://github.com/ZenWave360/zenwave-platform-vscode/discussions).
+
+## One model, three kinds of consumer
+
+| | Reads the world model through | To |
+|---|---|---|
+| **People** | the architecture navigator in VS Code, and documentation sites generated from the manifest | explore the system and see who consumes what |
+| **Tools** | the manifest and its published schema | generate code and documentation, validate, provision infrastructure |
+| **Agents** | the API, the CLI and the MCP server | work from the same architecture a person sees |
+
+{/* TODO(ivan): "provision infrastructure" comes from ivangsa.com article 011. Is there a manifest-driven provisioning tool to link, or should it go? (asyncapi-ops provisions from AsyncAPI, not from the manifest.) */}

@@ -1,0 +1,87 @@
+---
+title: "ZenWave Platform for modeling"
+description: "Write, validate and visualize ZDL and ZFL models in VS Code: model documents, class and state machine diagrams, EventFlow diagrams with lanes, and sequence diagrams per outcome."
+slug: "/zenwave-platform/modeling/"
+---
+
+import Image from '../../components/Image.astro';
+
+# ZenWave Platform for modeling
+Write your models, check them and see them.
+
+ZenWave for VS Code is where you write your models:
+
+- **[ZDL](/docs/event-driven-design/zenwave-domain-language/)** for what is inside a bounded context: aggregates, entities, state machines, services, commands, events and APIs.
+- **[ZFL](/docs/event-driven-design/zenwave-flow-language/)** for business flows across bounded contexts: policies connecting commands and events. It is the text version of an Event Storming board.
+
+To install it, see the [Overview](/zenwave-platform/#install).
+
+## What you can do
+
+### Edit and validate
+
+- **Validation while you type, across files.** A renamed command or a missing event is reported where it breaks the design, in every file that depends on it.
+- **Navigation across the design.** A flow points to the bounded contexts that take part in it, and a bounded context points to its APIs. Go to Definition and Find References follow those links both ways, from a step in a flow to the command in its bounded context and back.
+- **Completion and hover** for the languages and for SDK plugin options.
+- **Keep flows and services in sync.** A ZFL `systems` block lists the services and commands its flows use. The editor adds what is missing, or also removes what no flow uses.
+
+{/* TODO(ivan): completion for ZDL/ZFL. status.md says language-server completion is missing; only plugin options have completion today. Kept as target state. */}
+
+### See a ZDL model
+
+The preview renders a ZDL model as the documentation page of its bounded context: services, aggregates, state machines, events and commands, with Mermaid diagrams. Aggregates show as class diagrams and each `@lifecycle` as a state machine.
+
+<Image light="/page-assets/zenwave-platform/zdl-aggregate-light.webp" dark="/page-assets/zenwave-platform/zdl-aggregate-dark.webp" alt="A ZDL model with an Order aggregate and its lifecycle; the preview shows the aggregate class diagram and the state machine" />
+
+### See a ZFL flow
+
+The preview of a ZFL flow shows its flowchart and one sequence diagram per outcome of the flow.
+
+<Image light="/page-assets/zenwave-platform/zfl-sequence-diagrams-light.webp" dark="/page-assets/zenwave-platform/zfl-sequence-diagrams-dark.webp" alt="A ZFL flow with its preview showing a sequence diagram for each outcome of the flow" />
+
+### The EventFlow diagram
+
+A ZFL flow also opens as an interactive diagram of commands, events and policies across bounded contexts, laid out automatically.
+
+<Image light="/page-assets/zenwave-platform/zfl-eventflow-light.webp" dark="/page-assets/zenwave-platform/zfl-eventflow-dark.webp" alt="A ZFL business flow next to its EventFlow diagram of commands, events and policies across bounded contexts" />
+
+- **Flow view and systems view.** The flow view follows the business steps. The systems view shows the services that take part and the commands and events between them.
+
+<Image light="/page-assets/zenwave-platform/eventflow-systems-light.webp" dark="/page-assets/zenwave-platform/eventflow-systems-dark.webp" alt="EventFlow systems view: the services that take part in a flow and the commands and events between them" />
+
+- **Lanes.** Draw one lane per system or per service.
+
+<Image src="/page-assets/zenwave-platform/eventflow-lanes-light.webp" alt="EventFlow diagram drawn in lanes, one lane per system" />
+
+- **One variant at a time.** Pick one path of the flow, from its start to one outcome.
+- **Your own layout.** Move the nodes and save the layout next to the model.
+- **Labels.** Show them as written in the model, or humanized.
+
+### Share it
+
+The preview follows your edits and copies as Markdown, diagrams included, into a wiki or a pull request. It renders locally: nothing is sent over the network.
+
+## How to do it
+
+All commands are in the Command Palette (`Ctrl+Shift+P`), under **ZenWave**, and in the editor title bar of `.zdl`, `.zfl` and `.zw` files.
+
+| To | Do |
+|---|---|
+| Open the preview of a model | **ZenWave: Open Preview** (`Ctrl+Shift+V`), or **Open Preview to the Side** (`Ctrl+K V`) |
+| Choose which diagram the preview shows | **ZenWave: Select Preview Diagram...** |
+| Copy the preview into a document | **ZenWave: Copy as Markdown** |
+| Open the EventFlow diagram of a ZFL flow | **ZenWave: Open EventFlow Diagram to the Side** |
+| Switch between flow view and systems view | **Switch to Service View** / **Switch to Flow View**, in the title bar of the diagram |
+| Draw lanes | **ZenWave: EventFlow Lanes...** |
+| Go back to your layout from scratch | **ZenWave: Discard Saved Positions** |
+| Add the services and commands a flow uses | **ZenWave: Add Missing ZFL Services** |
+| Also remove the ones no flow uses | **ZenWave: Organize ZFL Services in Full** |
+| Jump from a flow step to its command | Go to Definition (`F12`), Find References (`Shift+F12`) |
+
+{/* TODO(ivan): check these names against the released extension. The develop build also has Sequence Diagrams, Model Docs, ZDL Diagrams and flow counterexamples (Show Flow Counterexample as Sequence, Replay on EventFlow); add them when released. */}
+{/* TODO(ivan): screenshots for "how": the Command Palette, the editor title bar buttons, the EventFlow toolbar. */}
+
+## Next
+
+- [Architecture world model](/zenwave-platform/architecture-world-model/): navigate all your models and contracts across repositories.
+- [Getting Started](/docs/getting-started/): write your first model and see it.

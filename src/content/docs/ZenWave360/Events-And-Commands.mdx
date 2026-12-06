@@ -1,0 +1,141 @@
+---
+title: "Events and commands (AsyncAPI)"
+description: "Model the events your service publishes, the async commands it receives and the third-party events it listens to in ZDL, and get its AsyncAPI contract from the model."
+slug: "/docs/event-driven-design/events-and-commands/"
+---
+
+# Events and commands (AsyncAPI)
+The asynchronous contract of your service, written in the model.
+
+A service talks through messages in two ways:
+
+- An **event** is a fact: something that already happened in the service that publishes it. One service publishes it, and any number of services can listen to it.
+- A **command** is a request to do something. It can be rejected. Many services can send it, and only one service listens to it.
+
+So what matters is who owns each message. The **provider** of an API publishes its events and receives its commands. A **client** listens to the provider's events and sends it commands. That is different from who produces or consumes a single message.
+
+In ZDL you write all of it in the model, next to the commands that send and receive the messages. ZenWave SDK turns it into an AsyncAPI definition, the contract other teams read.
+
+## Events your service publishes
+
+`withEvents` says which events a command publishes. `@asyncapi` on the event says where it is published:
+
+```zdl
+service OrdersService for (CustomerOrder) {
+    updateOrder(id, CustomerOrderInput) CustomerOrder withEvents OrderStatusUpdated
+}
+
+@asyncapi({channel: "OrderUpdatesChannel", topic: "orders.order_updates"})
+event OrderStatusUpdated {
+    id String
+    dateTime Instant required
+    status OrderStatus required
+    previousStatus OrderStatus
+}
+```
+
+In the AsyncAPI definition this becomes:
+
+- a schema `OrderStatusUpdated` with the fields of the event;
+- a message `OrderStatusUpdatedMessage` with that schema;
+- a channel `OrderUpdatesChannel`, with the topic as its address;
+- a `send` operation `onOrderStatusUpdated` on that channel.
+
+Only events that some command publishes with `withEvents` go into the definition.
+
+### Record keys and headers
+
+`key` on `@asyncapi` selects a payload field as the Kafka record key. Each `@header` declares an optional header, and can fill it from the payload:
+
+```zdl
+@asyncapi({channel: "stock-unavailable", topic: "orders.stock-unavailable", key: orderId})
+@header({name: "customer-id", type: String, runtimeExpression: "$message.payload#{#this.customerId}"})
+@header({name: "trace-id", type: String})
+event StockUnavailable {
+    orderId String
+    customerId String
+}
+```
+
+The key goes to the message binding:
+
+```yaml
+bindings:
+  kafka:
+    bindingVersion: '0.5.0'
+    key:
+      type: string
+      x-runtime-expression: '$message.payload#{#this.orderId}'
+```
+
+## Commands your service receives, and events it listens to
+
+First declare the APIs the model uses, and whether your service is their provider or a client:
+
+```zdl
+apis {
+    asyncapi(provider) default {
+        uri "orders/src/main/resources/apis/asyncapi.yml"
+    }
+    asyncapi(client) RestaurantsAsyncAPI {
+        uri "restaurants/src/main/resources/apis/asyncapi.yml"
+    }
+}
+```
+
+Then `@asyncapi` on a service command says which channel triggers it:
+
+```zdl
+service OrdersService for (CustomerOrder) {
+    // a third-party event: we are a client of RestaurantsAsyncAPI
+    @asyncapi({api: RestaurantsAsyncAPI, channel: "KitchenOrdersStatusChannel"})
+    updateKitchenStatus(id, KitchenStatusInput) CustomerOrder withEvents OrderStatusUpdated
+
+    // a command we receive: no api, or a provider api, means we own it
+    @asyncapi({channel: "CancelOrdersChannel", topic: "orders.cancel_orders"})
+    cancelOrder(id, CancelOrderInput) CustomerOrder withEvents OrderStatusUpdated
+}
+
+// an event we publish
+@asyncapi({channel: "OrderUpdatesChannel", topic: "orders.order_updates"})
+event OrderStatusUpdated {}
+```
+
+- With an `api` of type `client`, the command listens to a third-party event.
+- With no `api`, or a `provider` one, the command receives a command your service owns.
+- `topic` sets the channel address for the messages you own (AsyncAPI v3).
+
+Your AsyncAPI definition only describes what your service provides. Third-party events stay in the definition of the service that publishes them.
+
+```yaml
+operations:
+  doCancelOrder:
+    action: receive
+    channel:
+      $ref: '#/channels/CancelOrdersChannel'
+  onOrderStatusUpdated:
+    action: send
+    channel:
+      $ref: '#/channels/OrderUpdatesChannel'
+```
+
+Keep what you provide and what you consume in separate definitions: one for your own API, and the other services' definitions for what you listen to.
+
+## Get the AsyncAPI definition
+
+From the editor, with the **Run** button above `ZDLToAsyncAPIPlugin` in your model's `config`, or from the command line:
+
+```bash
+jbang zw -p ZDLToAsyncAPIPlugin \
+    zdlFile=orders-model.zdl \
+    asyncapiVersion=v3 \
+    targetFile=src/main/resources/apis/asyncapi.yml
+```
+
+The generated definition is a draft you can review and edit. From then on it is the source of truth for the messages of your service. See [ZDL to AsyncAPI](/zenwave-sdk/plugins/zdl-to-asyncapi/) for all options.
+
+## Next
+
+- [Producing Domain Events](/docs/zenwave-sdk/producing-domain-events/): generate the event producers from the AsyncAPI definition.
+- [Consuming Async Commands](/docs/zenwave-sdk/consuming-async-commands/): generate the listeners and their tests.
+- [REST APIs (OpenAPI)](/docs/zenwave-sdk/exposing-a-rest-api/): the synchronous side of the contract.

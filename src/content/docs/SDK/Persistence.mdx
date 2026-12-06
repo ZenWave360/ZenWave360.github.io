@@ -1,11 +1,17 @@
 ---
-title: "Entities with JPA"
-description: "Modeling JPA entities and relationships following DDD aggregate principles with ZenWave SDK."
-slug: "/docs/zenwave-sdk/jpa/"
+title: "Persistence: JPA and MongoDB"
+description: "How ZenWave SDK maps your ZDL aggregates to JPA entities and relationships, or to MongoDB documents."
+slug: "/docs/zenwave-sdk/persistence/"
 ---
 
-# Backend Application with JPA
-Modeling your JPA entities following DDD Aggregates principles.
+# Persistence: JPA and MongoDB
+How your aggregates are stored.
+
+The domain model is the same with either database: aggregates, entities and their fields. What changes is how relationships are mapped. Choose the database with `persistence jpa` or `persistence mongodb` in the `config` of your ZDL.
+
+For when to use an aggregate and how aggregates reference each other, see [Modeling Aggregates](/docs/zenwave-sdk/modeling-aggregates/).
+
+## JPA
 
 ZenWave favors modeling JPA relationships following DDD Aggregate principles.
 
@@ -13,10 +19,10 @@ So in this DDD context, preferred relationships are: `OneToMany` and `OneToOne` 
 
 ZenWave also supports describing relationships between aggregates using `ManyToXXX` where an aggregate root references another aggregate root, yet those relationships will be mapped by *by-id* and providing a read-only and lazy-loading reference to the entity. This improves expressiveness and still following DDD principles. Checkout [Relationships Between Aggregates](#relationships-between-aggregates) section for more details.
 
-## Mapping Relationships
+### Mapping Relationships
 
 
-### OneToMany
+#### OneToMany
 
 Let’s start with a classic OneToMany relationship: an Owner and a Car. An owner can have many cars, and a car can have only one owner.
 
@@ -41,7 +47,7 @@ relationship OneToMany {
 }
 ```
 
-### OneToOne
+#### OneToOne
 
 ```zdl
 @aggregate
@@ -75,9 +81,9 @@ public class Address implements Serializable {
 }
 ```
 
-### OneToOne between Aggregates
+#### OneToOne between Aggregates
 
-If your use a `OneToOne` relationship between aggregates, ZenWave will map it by id, with a read-only reference to the entity.
+If you use a `OneToOne` relationship between aggregates, ZenWave will map it by id, with a read-only reference to the entity.
 
 ```zdl
 @aggregate
@@ -116,7 +122,7 @@ public class Address implements Serializable {
 
 See [Relationships Between Aggregates](#relationships-between-aggregates) section for more details.
 
-### @MapsId with OneToOne
+#### @MapsId with OneToOne
 
 You can use JPA Derived Identifiers (`@MapsId`) for one-to-one relationship
 
@@ -149,9 +155,9 @@ public class Address implements Serializable {
 ```
 
 
-### ManyToOne
+#### ManyToOne
 
-If your use an unidirectional `ManyToOne` relationship from an aggregate to another aggregate root, ZenWave will map it by id, with a read-only reference to the entity.
+If you use an unidirectional `ManyToOne` relationship from an aggregate to another aggregate root, ZenWave will map it by id, with a read-only reference to the entity.
 
 ```zdl
 @aggregate
@@ -183,7 +189,7 @@ public class Address implements Serializable {
 
 See [Relationships Between Aggregates](#relationships-between-aggregates) section for more details.
 
-### ManyToMany
+#### ManyToMany
 
 ManyToMany relationships are not very common in DDD, but you can still use ZenWave ZDL to model them and get your JPA entities generated.
 
@@ -196,7 +202,7 @@ relationship ManyToMany {
 }
 ```
 
-## Relationships Between Aggregates
+### Relationships Between Aggregates
 
 In Domain-Driven Design (DDD), because an aggregate is a cluster of domain objects that should be treated as a single unit. Relationships between aggregates are be mapped by their IDs rather than direct object references.
 
@@ -274,5 +280,89 @@ public class AddressRepositoryIntegrationTest extends BaseRepositoryIntegrationT
         // loading and validating relationship
 		Assertions.assertTrue(address.getCustomer().getId() == customerId);
 	}
+}
+```
+
+## MongoDB
+
+With MongoDB each aggregate becomes a collection document.
+
+With a Documental Database like MongoDB, mapping OneToMany and OneToOne relationships is trivial because they are represented as nested documents.
+
+On the other hand ManyToOne and ManyToMany relationships needs a little more thought, and it greatly depends on the use case how you decide to denormalize the data.
+
+### OneToMany and OneToOne with Direct References
+
+With ZenWave ZDL you map OneToOne and OneToMany relationships as direct references to `@embedded` entities:
+
+```zdl
+@aggregate
+@auditing
+entity Customer {
+  username String required unique /** username javadoc comment */
+  email String required unique /** email javadoc comment */
+  tags String[] /** tags javadoc comment */
+  /**
+   * addresses is a direct reference to an embedded entity
+   */
+  addresses Address[]
+}
+
+@embedded
+entity Address {
+    street String /** street javadoc comment */
+    city String /** city javadoc comment */
+    state String /** state javadoc comment */
+    zip String /** zip javadoc comment */
+    type AddressType /** address type is an enum */
+}
+```
+### OneToMany and OneToOne with Nested Objects
+
+The following example is equivalent to the previous one, but it uses nested objects instead of direct references. This improves readability and expressiveness.
+
+```zdl
+@aggregate
+@auditing
+entity Customer {
+  username String required unique /** username javadoc comment */
+  email String required unique /** email javadoc comment */
+  tags String[] /** tags javadoc comment */
+  /**
+   * addresses is a nested entity
+   */
+  addresses Address[] {
+    street String /** street javadoc comment */
+    city String /** city javadoc comment */
+    state String /** state javadoc comment */
+    zip String /** zip javadoc comment */
+    type AddressType /** address type is an enum */
+  }
+}
+```
+
+### OneToMany and OneToOne with @DBRef and @DocumentedReference
+
+```zdl
+@aggregate
+@auditing
+entity Customer {
+  username String required unique /** username javadoc comment */
+  email String required unique /** email javadoc comment */
+  tags String[] /** tags javadoc comment */
+  /**
+   * addresses is mapped using @DocumentedReference
+   */
+  @ref addresses Address[]
+}
+
+@aggregate
+@auditing
+entity Address {
+    street String /** street javadoc comment */
+    city String /** city javadoc comment */
+    state String /** state javadoc comment */
+    zip String /** zip javadoc comment */
+    type AddressType /** address type is an enum */
 }
 ```

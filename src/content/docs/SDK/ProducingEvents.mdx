@@ -13,70 +13,13 @@ In this section you will learn how to produce domain events from your services a
 
 We will be using AsyncAPI specification to define our message structure, and use ZenWave SDK Maven Plugin to generate models (DTOs) and a producer implementation from your API-First definition.
 
-## Using ZenWave ZDL as Definition Language for AsyncAPI
+## Start from the model
 
-While AsyncAPI is the source of truth for Event-Driven communication, with [ZDLToAsyncAPIPlugin](/zenwave-sdk/plugins/zdl-to-asyncapi/) plugins you can create complete draft version of AsyncAPI specification from your annotated Services and Events.
+The events, their channels, record keys and headers are modeled in ZDL and turned into an AsyncAPI definition: see [Events and commands (AsyncAPI)](/docs/event-driven-design/events-and-commands/). This page starts from that AsyncAPI definition.
 
-```shell
-jbang zw -p io.zenwave360.sdk.plugins.ZDLToAsyncAPIPlugin \
-    zdlFile=src/main/resources/model/orders-model.zdl \
-    idType=integer \
-    idTypeFormat=int64 \
-    targetFile=src/main/resources/model/asyncapi.yml
-```
+### Record keys and headers at send time
 
-For instance the following ZDL model:
-
-```zdl
-service OrdersService for (CustomerOrder) {
-    // only emited events will be included in the asyncapi definition
-    updateOrder(id, CustomerOrderInput) CustomerOrder withEvents OrderStatusUpdated
-}
-
-@asyncapi({channel: "OrderUpdatesChannel", topic: "orders.order_updates"})
-event OrderStatusUpdated {
-    id String
-    dateTime Instant required
-    status OrderStatus required
-    previousStatus OrderStatus
-}
-```
-
-Will generate the following sections in an AsyncAPI definition:
-
-- An `schema` named `OrderStatusUpdated` with a `payload` containing the `id`, `dateTime`, `status` and `previousStatus` fields.
-- A `message` named `OrderStatusUpdatedMessage` pointing to `OrderStatusUpdated` schema.
-- An a `Channel` named `OrderUpdatesChannel` containing a reference to the `OrderStatusUpdatedMessage` message.
-- It also will generate an `Operation` named `onOrderStatusUpdated` with and action `send`to the `OrderUpdatesChannel` channel.
-
-> 💡 This is as a compact format as it can get!! Saving you a lot of typing and giving you very concise representation of your events.
-
-## Kafka record keys and optional headers
-
-Use `key` on the event's `@asyncapi` annotation to select a scalar payload field as the Kafka record key. Add one `@header` annotation per optional header.
-
-```zdl
-@asyncapi({channel: "stock-unavailable", topic: "orders.stock-unavailable", key: orderId})
-@header({name: "customer-id", type: String, runtimeExpression: "$message.payload#{#this.customerId}"})
-@header({name: "trace-id", type: String})
-event StockUnavailable {
-    orderId String
-    customerId String
-}
-```
-
-Run `zdl-to-asyncapi` to generate the message contract. The key appears on the message binding.
-
-```yaml
-bindings:
-  kafka:
-    bindingVersion: '0.5.0'
-    key:
-      type: string
-      x-runtime-expression: '$message.payload#{#this.orderId}'
-```
-
-Generate the producer with `asyncapi-generator`. At send time it reads `orderId` and fills the `customer-id` header using Spring Expression Language (SpEL). Callers can supply `trace-id` and override the record key with `headers.withKafkaKey(value)`. An explicit null override or a key expression that resolves to null sends an unkeyed record. A binding expression takes precedence over a legacy `kafka_messageKey` expression. Spring Cloud Stream uses `kafka_messageKey` internally.
+The generated producer reads the record key and the headers declared in the AsyncAPI definition. With `key: orderId` and a `customer-id` header filled from the payload, at send time it reads `orderId` and fills `customer-id` using Spring Expression Language (SpEL). Callers can supply other headers, such as `trace-id`, and override the record key with `headers.withKafkaKey(value)`. An explicit null override or a key expression that resolves to null sends an unkeyed record. A binding expression takes precedence over a legacy `kafka_messageKey` expression. Spring Cloud Stream uses `kafka_messageKey` internally.
 
 See the [AsyncAPI Generator configuration](/zenwave-sdk/plugins/asyncapi-generator/).
 

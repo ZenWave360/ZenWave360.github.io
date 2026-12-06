@@ -9,5 +9,9 @@
   "/zenwave-sdk/plugins/java-to-jdl/": "https://github.com/ZenWave360/zenwave-sdk/tree/main/plugins/java-to-jdl",
   "/zenwave-sdk/plugins/jdl-to-asyncapi/": "https://github.com/ZenWave360/zenwave-sdk/tree/main/plugins/jdl-to-asyncapi",
   "/docs/ai-assisted-model-driven-development/": "/docs/spec-driven-development/",
-  "/docs/examples/ddd-examples/customer-address-jpa/": "/docs/examples/ddd-examples/transactional-outbox-modulith-jpa/"
+  "/docs/examples/ddd-examples/customer-address-jpa/": "/docs/examples/ddd-examples/transactional-outbox-modulith-jpa/",
+  "/docs/zenwave-sdk/jpa/": "/docs/zenwave-sdk/persistence/",
+  "/docs/zenwave-sdk/mongodb/": "/docs/zenwave-sdk/persistence/",
+  "/docs/zenwave-sdk/api-testing/spring-webtestclient/": "/docs/zenwave-sdk/api-testing/",
+  "/docs/zenwave-sdk/api-testing/karate/": "/docs/zenwave-sdk/api-testing/"
 }
