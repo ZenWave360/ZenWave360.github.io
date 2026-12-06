@@ -1,13 +1,13 @@
 ---
 title: "Existing projects"
-description: "Bring an existing system to ZenWave models: reverse engineer bounded contexts, contracts, aggregates, commands, events, state machines, rules and business flows with your coding agent, and an engineer deciding what the code does not say."
+description: "Bring an existing system to ZenWave models: deterministic tools collect contracts and entities, your coding agent writes the ZDL, and an engineer decides what the code does not say."
 slug: "/docs/existing-projects/"
 ---
 
 # Existing projects
 From a running system to models you can read, check and build on.
 
-Most projects do not start from a blank page. They start from code, a database, some APIs and the knowledge of the team. This page is about getting from there to ZenWave models: ZFL for the business flows, ZDL for each bounded context, OpenAPI and AsyncAPI for the contracts. Once the models exist, the rest of the documentation applies.
+Most projects do not start from a blank page. They start from code, a database, some APIs and the knowledge of the team. This page is about getting from there to ZenWave models: ZDL for each bounded context, OpenAPI and AsyncAPI for the contracts. Once the models exist, the rest of the documentation applies.
 
 ## What you can do today
 
@@ -38,83 +38,97 @@ The more intent you can bring, the fewer questions are left:
 - **Tests.** They are the closest thing to executable intent: which cases matter and what the outcome must be.
 - **The database schema, and some real data.** Which columns are always filled, which states actually occur.
 - **Existing documentation**: ADRs, wikis, API docs, tickets, runbooks.
-- **Event Storming results**, or a short session with the team on the flows you are about to model.
 - **API consumers and message traffic**: who calls what, which topics are read by whom.
 - **Git history**: what changes together usually belongs together.
-- **People.** The engineer running the skills, and a domain expert for the questions the engineer cannot answer.
+- **People.** The engineer running the steps, and a domain expert for the questions the engineer cannot answer.
 
-## The reverse-engineering skills
+## How it works: tools for the facts, the agent for the meaning
 
-> **Planned.** These skills are being designed as part of [zenwave-sdd](https://github.com/ZenWave360/zenwave-sdd). This section describes what each one will do. Until they are released, you can follow the same steps with your coding agent and the [ZDL for agents](/docs/event-driven-design/zenwave-domain-language/for-agents/) reference.
+Reverse engineering mixes three kinds of work, and each one goes to whoever does it best:
 
-{/* TODO(ivan): skill names are provisional. Decide names, order and which ones merge. */}
+- **Deterministic tools collect the facts**: the endpoints, the messages, the entities and the tables, complete and the same on every run. An agent exploring a codebase on its own misses parts of it and gives different answers each time.
+- **The agent proposes the meaning**: it writes the ZDL from those facts, proposes aggregates, state machines and rules, and cites the code each proposal comes from.
+- **The engineer decides** what neither can: the questions in the table above.
 
-Each skill works on one aspect, proposes, asks the engineer about what it cannot decide, and writes the model. They run in this order, because each one builds on the previous one.
+ZenWave SDK closes the loop. It already generates OpenAPI and AsyncAPI from ZDL, so a contract regenerated from the agent's ZDL can be compared with the original one. Every difference is either a mistake in the model or a decision still open.
 
-### 1. Map the bounded contexts
+You do not need to model the whole system at once. Each step can run on one bounded context, or on the slice of the system a new feature touches.
 
-Reads the modules, packages, databases, APIs and topics, and proposes the bounded contexts and their boundaries.
+## The steps
 
-- **Asks:** where a context ends when modules and data disagree; which team owns what; which shared tables belong to whom.
-- **Writes:** `docs/domain.md` with the contexts and a first `GLOSSARY.md`; an architecture manifest if there is none.
+> **Planned.** The skills for these steps are being designed as part of [zenwave-sdd](https://github.com/ZenWave360/zenwave-sdd). This section describes what each one will do. Until they are released, you can follow the same steps with your coding agent and the [ZDL for agents](/docs/event-driven-design/zenwave-domain-language/for-agents/) reference.
 
-### 2. Reverse the contracts
+{/* TODO(ivan): skill names, and which steps become one skill. */}
 
-Turns what each context already exposes into OpenAPI and AsyncAPI: REST controllers, message producers and listeners, topics.
+| Step | Tools (facts) | Agent (meaning) | Engineer (decides) |
+|---|---|---|---|
+| 0. Inventory and scope | modules, endpoints, topics, tables, git history | bounded contexts, first glossary | context boundaries, scope |
+| 1. Contracts | springdoc, Springwolf, existing contract files | public or internal, command or event | what is a public contract |
+| 2. From contracts to ZDL | ZenWave SDK regenerates the contracts to compare | services, commands, inputs, outputs, events | what the comparison leaves open |
+| 3. Entities | JPA metadata or the database schema | ZDL entities and fields | nothing yet: this is the inventory |
+| 4. One pass per aggregate | tests and status enums as evidence | root, boundary, relationships, lifecycle, rules | most of the questions |
+| 5. Check against the system | contract comparison, lint, ArchUnit, coverage report | the list of differences | fix the model or record the gap |
 
-- **Asks:** which endpoints and messages are public contracts and which are internal; whether each message is a command or an event.
-- **Writes:** one OpenAPI and one AsyncAPI definition per context, or links to the ones that already exist.
+### 0. Inventory and scope
 
-The contracts come first because they are the part other teams depend on: the model must match them.
+Collect what the system has: modules and packages, REST endpoints, message channels and topics, tables. Git history adds which files change together, which usually belong together.
 
-### 3. Reverse the domain model
+- **The agent proposes** the bounded contexts and a first `GLOSSARY.md`.
+- **The engineer decides** where each context ends, when modules and data disagree, and what is in scope: the whole system, one context, or one slice.
+- **Writes:** `docs/domain.md` with the contexts, the glossary, and an [architecture manifest](/zenwave-platform/architecture-world-model/) if there is none.
 
-Reads entities, repositories and the schema, and proposes the ZDL of each context: aggregates, entities, value objects, fields, relationships.
+### 1. Contracts
 
-- **Asks:** the questions in the table above, one aggregate at a time: the root, the boundary, the direction and owner of each relationship, entity or value object.
-- **Writes:** the entities and aggregates of each ZDL, linted.
+Get the contracts each context exposes from tools rather than from reading code: [springdoc](https://springdoc.org/) produces OpenAPI from Spring controllers, and [Springwolf](https://www.springwolf.dev/) produces AsyncAPI from message producers and listeners. If the contract files already exist, use them.
 
-### 4. Reverse the commands and events
+- **The agent proposes** which endpoints and messages are public and which are internal, and whether each message is a command or an event.
+- **The engineer decides** what other teams may depend on.
+- **Writes:** one OpenAPI and one AsyncAPI definition per context.
 
-Reads services, use cases and handlers, and proposes the `service` of each aggregate: its commands, the events each one publishes with `withEvents`, and the listeners for events of other contexts.
+The contracts come first because other teams depend on them: the model has to match them, not the other way round.
 
-- **Asks:** which methods are business commands and which are plumbing; which side effects are events other contexts care about.
-- **Writes:** services, commands, events and listeners in each ZDL, consistent with the contracts of step 2.
+### 2. From contracts to ZDL
 
-### 5. Reverse the state machines
+The agent reads the OpenAPI and AsyncAPI definitions and writes the ZDL that describes them: the `service` of each context with its commands, inputs and outputs, `@rest` and the HTTP methods, the events with `withEvents` and `@asyncapi`, and the `apis` block.
 
-Finds status fields and the code that changes them, and proposes `@lifecycle` and `@transition`.
+Then ZenWave SDK regenerates OpenAPI and AsyncAPI from that ZDL, and the result is compared with the original contracts. The agent fixes what is a mistake in the ZDL. What is left is a question for the engineer, or a known difference.
 
-- **Asks:** which states and transitions the business allows, when the code allows more, or fewer.
-- **Writes:** the lifecycle of each aggregate, and the transition of each command.
+- **Writes:** the services, commands and events of each ZDL, linted, and the list of differences that remain.
 
-### 6. Reverse the rules
+### 3. Entities
 
-Reads validations, guards and tests, and proposes the `rules` and `@invariant` of each aggregate and service, in plain language.
-
-- **Asks:** for each candidate, whether it is a business rule, a technical check or an accident. This is where the engineer's time is best spent.
-- **Writes:** the `rules` blocks, with the command that applies each rule. Rules with no test are listed for review.
-
-### 7. Reverse the business flows
-
-Follows commands, events and listeners across contexts, and proposes one ZFL file per business flow, with its outcomes.
-
-- **Asks:** where a flow starts and ends; which branches are real outcomes; which compensations are missing.
-- **Writes:** the ZFL flows, linted against the ZDL models.
-
-### 8. Check the models against the system
-
-Before the models become the spec, they are challenged like any other model, with [`/zenwave-grill-models`](/docs/build-with-agents/#3-challenge-the-models), and compared with the running system.
-
-- **Checks:** every public endpoint and message is in a contract; every contract operation maps to a command; tests cover the rules; regenerating from the model does not contradict the existing code.
-- **Writes:** the list of differences, each one fixed in the model or recorded as a known gap.
-
-From here the project is an existing project with models, and new work follows the brownfield path of [Build with agents](/docs/build-with-agents/).
-
-## Deterministic tools
-
-Earlier versions of ZenWave SDK had generators that read Java classes and produced JDL or AsyncAPI (`java-to-jdl`, `java-to-asyncapi`). They only see structure, so they answer none of the questions above, and they are going to be deprecated in favor of the skills on this page.
-
-To get a first list of entities from a database schema, the JHipster database reverse-engineering tooling can produce a JDL file to start from. Treat its output as an inventory, not as a model: the aggregates, relationships and rules still need the steps above.
+Read the entities from their metadata, not from the code: the JPA annotations and mappings of the entity classes, or the database schema when there is no JPA. To start from a database schema, the JHipster database reverse-engineering tooling can produce a JDL file with the tables as entities.
 
 {/* TODO(ivan): link to the JHipster database reverse-engineering tool. */}
+
+- **The agent writes** the entities and their fields in ZDL, with types and validations.
+- **Writes:** the entity inventory of each context. It is not a domain model yet: aggregates and relationships are decided in the next step.
+
+### 4. One pass per aggregate
+
+This is where the intent is recovered, and where an agent working alone goes wrong most. So it goes one aggregate at a time, and covers everything about that aggregate in the same conversation, because the answers depend on each other:
+
+- **Root and boundary.** Which entities change together, in one transaction, and which one is the root.
+- **Relationships.** Direction, owner and cardinality, and which ones are references by id to another aggregate. See [Modeling Aggregates](/docs/zenwave-sdk/modeling-aggregates/).
+- **Lifecycle.** The status field, its states and the transitions each command makes, as `@lifecycle` and `@transition`.
+- **Rules.** Validations, guards and tests, proposed as `rules` and `@invariant` in plain language, each with the code and the test it comes from.
+
+The agent proposes each one with its evidence, and asks the engineer about everything the code does not settle. Code that looks like a bug rather than an intent is not modeled: it goes to a separate list for the team.
+
+- **Writes:** the complete ZDL of the aggregate, linted, ADRs for the decisions, and the list of suspected bugs.
+
+### 5. Check against the system
+
+Before the models become the spec, they are challenged like any other model with [`/zenwave-grill-models`](/docs/build-with-agents/#3-challenge-the-models), and checked against the system:
+
+- **Contracts:** the OpenAPI and AsyncAPI regenerated from the ZDL match the contracts of step 1.
+- **Architecture:** the aggregates and their boundaries hold in the code, checked with [ArchUnit](https://www.archunit.org/) rules and [jMolecules](https://github.com/xmolecules/jmolecules) annotations.
+- **Coverage:** every endpoint, message, entity and rule is either in the model, marked as technical, or listed as an open question.
+
+It writes the coverage report, and the differences, each one fixed in the model or recorded as a known gap.
+
+From here the project is an existing project with models. New work follows the brownfield path of [Build with agents](/docs/build-with-agents/). Business flows are written in ZFL with the team, using `/zenwave-grill-domain`: flows are about intent, and the code alone does not show them.
+
+## The old reverse-engineering generators
+
+Earlier versions of ZenWave SDK had generators that read Java classes and produced JDL or AsyncAPI (`java-to-jdl`, `java-to-asyncapi`). They only see structure and answer none of the questions above. They are going to be deprecated in favor of the steps on this page.
