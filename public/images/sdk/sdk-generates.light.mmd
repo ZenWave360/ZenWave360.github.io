@@ -1,0 +1,25 @@
+%%{init: {"flowchart": {"htmlLabels": false, "rankSpacing": 70, "nodeSpacing": 14, "wrappingWidth": 400}}}%%
+flowchart LR
+  ZDL("ZDL"):::zdl
+  ZDL --> OAS("OpenAPI"):::api
+  ZDL --> AAS("AsyncAPI"):::api
+  ZDL --> TESTS("Tests"):::tests
+  OAS --> CTRL("Controllers"):::gen
+  OAS --> APIT("API tests"):::gen
+  AAS --> PROD("Producers"):::gen
+  AAS --> CONS("Consumers"):::gen
+  AAS --> DTO("Models / DTOs"):::gen
+  PROD --> OUTBOX("Transactional outbox"):::gen
+  TESTS --> UNIT("Unit tests"):::gen
+  TESTS --> INT("Integration tests"):::gen
+  UNIT --> MOCKS("In-memory mocks"):::gen
+  INT --> SLICES("Vertical slices"):::gen
+  ZDL --> CODE("Backend code"):::code
+  CODE --> MS("Microservices"):::gen
+  CODE --> MM("Modular monoliths"):::gen
+  classDef zdl fill:#00abc5,stroke:#008ba1,color:#fff,font-size:20px
+  classDef api fill:#f7a81b,stroke:#d98f0a,color:#31394d,font-size:18px
+  classDef gen fill:#fff,stroke:#31394d,stroke-width:2px,color:#31394d,font-size:16px
+  classDef tests fill:#3fb27f,stroke:#2e8a61,color:#fff,font-size:16px
+  classDef code fill:#ffd54f,stroke:#e0b52a,color:#31394d,font-size:16px
+  linkStyle default stroke:#31394d,stroke-width:2px

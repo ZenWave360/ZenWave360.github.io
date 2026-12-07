@@ -4,8 +4,10 @@ description: "Write your first domain model in ZDL, see it as diagrams in VS Cod
 slug: "/docs/getting-started/"
 ---
 
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
 # Getting Started
-Write your first model, see it, then choose what to do with it
+Write your first ZDL model
 
 A ZenWave model is a small text file that describes your domain: aggregates, commands, events, state machines and business rules. You and your agent can read it, the editor validates it and draws it, and the SDK generates code from it.
 
@@ -36,40 +38,36 @@ entity Order {
     }
 }
 
-enum OrderStatus {
-    PLACED(1)
-    SHIPPED(2)
-    CANCELLED(3)
-}
+enum OrderStatus { PLACED(1), SHIPPED(2), CANCELLED(3) }
 
-rules (Order) {
-    @invariant orderTotal "totalAmount equals the sum of quantity * unitPrice over all items"
-    @invariant cancelledIsFinal "A CANCELLED order never changes its status again"
-    shippedNotCancelled "A SHIPPED order can not be cancelled"
-}
-
+@rest("/orders")
 service OrderService for (Order) {
+    @post
     placeOrder(Order) Order withEvents OrderPlaced
 
     @transition(from: PLACED, to: SHIPPED)
+    @post("/{id}/ship")
     shipOrder(id) Order withEvents OrderShipped
 
-    @rules(shippedNotCancelled)
     @transition(from: PLACED, to: CANCELLED)
+    @post("/{id}/cancel")
     cancelOrder(id) Order withEvents OrderCancelled
 }
 
 @copy(Order)
+@asyncapi({ channel: "OrderEventsChannel", topic: "orders.events", key: orderId })
 event OrderPlaced {
-    id Long required
+    orderId Long required
 }
 
+@asyncapi({ channel: "OrderEventsChannel", topic: "orders.events", key: orderId })
 event OrderShipped {
-    id Long required
+    orderId Long required
 }
 
+@asyncapi({ channel: "OrderEventsChannel", topic: "orders.events", key: orderId })
 event OrderCancelled {
-    id Long required
+    orderId Long required
 }
 ```
 
@@ -77,45 +75,39 @@ What each part says:
 
 - `@aggregate` marks `Order` as an aggregate root: the unit your commands load, change and save.
 - `@lifecycle` and `@transition` make `status` a state machine. A command can only move the order between the states it declares.
-- `rules` state, in plain language, the business logic a generator can not write. An `@invariant` must always hold. Commands name the rules they apply with `@rules(...)`.
 - `service` lists the commands, and `withEvents` the domain events each one publishes.
+- `@rest` and the HTTP verbs on each command describe the REST API, and `@asyncapi` says where each event is published: one topic per aggregate, keyed by `orderId`, so the events of an order are read in order. The model links to its API contracts: the SDK generates draft OpenAPI and AsyncAPI definitions from it.
 
-## 3. See it
+## 3. Review and Validate
 
 Open the preview with **ZenWave: Open Preview** (`Ctrl+Shift+V`). The model renders as a document of its bounded context, with the aggregate as a class diagram and the lifecycle as a state machine. The preview follows your edits.
 
 Now break something: in `shipOrder`, change `withEvents OrderShipped` to `withEvents OrderShippedX`. The editor reports the missing event where you use it. That is what makes a model a spec: you, your agent and the SDK can all check it.
 
-The same check runs from the command line, for your agent or your CI, with the [ZenWave CLI](/docs/zenwave-sdk/getting-started/#install-the-cli):
+The same check runs from the command line, for your agent or your CI, with the [ZenWave CLI](/docs/zenwave-sdk/#install-the-cli):
 
 ```bash
 jbang zw -p Lint zdlFile=orders.zdl
 ```
 
 ```
-orders.zdl:31:36: error zdl.unknown-event OrderShippedX is not an event
+orders.zdl:24:36: error zdl.unknown-event OrderShippedX is not an event
 zenwave-lint: 1 error(s), 0 warning(s)
 ```
 
-## 4. Choose what to do with it
+## 4. Implement it
 
-The same model works for both paths. You can also combine them: generate the structure first, then let your agent implement the rules.
+The same model works for both paths. You can also combine them: generate the structure first, then let your agent implement the rest.
 
-### Generate a service
-
-ZenWave SDK reads the model and generates the deterministic part of a Spring Boot service: entities, services, REST controllers, event producers and tests. Java or Kotlin. Needs a JDK.
-
-**[Generate your first service →](/docs/zenwave-sdk/getting-started/)**
-
-### Hand it to your agent
-
-Give the model to Claude Code, Codex or Grok as the spec. zenwave-sdd installs the skills that challenge the model with you, split it into tasks and implement them, test first.
-
-**[Build with agents →](/docs/build-with-agents/)**
+<CardGrid>
+  <LinkCard title="Deterministic generation" description="ZenWave SDK writes the deterministic part of a Spring Boot service: entities, services, REST controllers, event producers and tests. Java or Kotlin. Needs a JDK." href="/docs/zenwave-sdk/#generate-your-first-service" />
+  <LinkCard title="Build with agents" description="Give the model to Claude Code, Codex or Grok as the spec. zenwave-sdd challenges the model with you, splits it into tasks and implements them, test first." href="/docs/build-with-agents/" />
+</CardGrid>
 
 ## Next steps
 
 - [ZDL Domain Language](/docs/event-driven-design/zenwave-domain-language/): the full syntax for bounded contexts.
+- [Business rules](/docs/event-driven-design/zenwave-domain-language/#rules): add the rules your code must follow, in plain language.
 - [ZFL Flow Language](/docs/event-driven-design/zenwave-flow-language/): business flows across bounded contexts, Event Storming as code.
 - [ZenWave Platform](/zenwave-platform/): the editor, the diagrams and the architecture navigator.
 - [Examples](/docs/examples/eda-examples/): complete models, from one service to a whole e-commerce.

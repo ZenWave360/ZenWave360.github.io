@@ -1,14 +1,17 @@
 ---
-title: "AsyncAPI"
-description: "API-First with AsyncAPI and ZenWave SDK: generate business interfaces, payload DTOs and header objects from AsyncAPI definitions."
+title: "API-First with AsyncAPI"
+description: "API-First with AsyncAPI and ZenWave SDK: generate business interfaces, payload DTOs and header objects from AsyncAPI definitions, produce domain events and consume async commands, with in-memory captors and generated tests."
 slug: "/API-First/AsyncAPI/"
 ---
 
-## API-First with AsyncAPI
+import Image from '../../../components/Image.astro';
+
+# API-First with AsyncAPI
+Produce domain events and consume async commands with code generated from AsyncAPI
 
 > This is a summary of two long posts about [API-First with AsyncAPI](/posts/API-First-with-AsyncAPI-And-ZenWave-SDK/) and [ZenWave AsyncAPI Code Generator](/posts/ZenWave-AsyncAPI-Code-Generator/).
 
-![AsyncAPI and Spring Cloud Streams 3](/posts/ZenWave-AsyncAPI-Code-Generator/ZenWave360-AsyncAPI-SpringCloudStreams.excalidraw.svg)
+<Image src="/page-assets/docs/API-First/images/ZenWave360-AsyncAPI-SpringCloudStreams.excalidraw.svg" alt="ZenWave360 AsyncAPI Spring Cloud Streams" />
 
 ## API-First with AsyncAPI and ZenWave SDK
 
@@ -24,6 +27,10 @@ And because everything is hidden behind interfaces we can encapsulate many Enter
 - Transactional Outbox: with Spring Modulith, Plain SQL or a custom solution
 - Business DeadLetter Queues: allowing you to route different business Exceptions to different DeadLetter queues for non-retrayable errors.
 - Enterprise Envelope: when your organization uses a common Envelope for messages, you can still express your AsyncAPI definition in terms of your business payload.
+
+### Start from the model
+
+The events, the commands, their channels, record keys and headers are modeled in ZDL and turned into an AsyncAPI definition: see [Events and commands](/docs/event-driven-design/events-and-commands/). This page starts from that AsyncAPI definition.
 
 ## Broker-based APIs are Symmetric
 
@@ -54,7 +61,7 @@ If you still find confusing which one is a provider and a client just use this r
 - If the provider is the producer use publish section
 - If is the consumer use subscribe section.
 
-## Events, Commands, and Messages
+### Events, Commands, and Messages
 
 In a messaging system, there are two types of messages: events and commands. An event message describes a change that has already happened, while a command message describes an operation that needs to be carried out. In other words, events are used to notify subscribers about something that has already occurred, while commands are used to initiate an action or process.
 
@@ -63,29 +70,308 @@ In a messaging system, there are two types of messages: events and commands. An 
 
 Also, while there can be only one provider that produces a given event, but commands can be issued for one or many client producers.
 
-## Understanding AsyncAPI Specification
+### Understanding AsyncAPI Specification
 
 > See [AsyncAPI Reference](https://www.asyncapi.com/docs/reference) and [Understanding AsyncAPI Specification](/posts/API-First-with-AsyncAPI-And-ZenWave-SDK/#understanding-asyncapi-definition) blog post for more details about AsyncAPI documents.
-
-### Different Styles of Event Messages
 
 > See [Different Styles of Event Messages](/posts/API-First-with-AsyncAPI-And-ZenWave-SDK/#different-styles-of-event-messages) to learn about `Notification Messages`, `State Transfer Messages` and `Domain Event Messages`.
 
 ## API-First Code Generator from AsyncAPI
 
-You can use [API-First AsyncAPI Maven Plugin](/zenwave-sdk/plugins/asyncapi-spring-cloud-streams3/#maven-plugin-configuration-api-first) to generate models (DTOs) and a producer implementation.
+You can use [API-First AsyncAPI Maven Plugin](/zenwave-sdk/plugins/asyncapi-spring-cloud-streams3/#maven-plugin-configuration-api-first) to generate models (DTOs), a producer implementation and Listener implementations with error handling and other features.
 
-> See [Producing Domain Events](/docs/zenwave-sdk/producing-domain-events) and [Consuming Async Commands](/docs/zenwave-sdk/consuming-async-commands/) for more details on how to configure the plugin, and how to use generated code.
+Configure `zenwave-sdk-maven-plugin` as follows:
+- Set `inputSpec` to point to your AsyncAPI specification. You can use `classpath`, `file`, `http(s)` or `https` as inputSpec.
+- Add `asyncapi-spring-cloud-streams3` and `asyncapi-jsonschema2pojo` as dependencies.
+- Add two executions to generate the models (DTOs) and an Events Producer implementation.
+- Configure `modelPackage`, `producerApiPackage` and `consumerApiPackage` to match your project structure.
+- Configure `role` to `provider` or `client` if you are generating code from a third-party specification. If you are defining `all` the operations (client and provider) then you are acting as the `provider` which is the default.
+
+```xml
+<plugin>
+    <groupId>io.zenwave360.sdk</groupId>
+    <artifactId>zenwave-sdk-maven-plugin</artifactId>
+    <version>${zenwave.version}</version>
+    <configuration>
+        <inputSpec>classpath:/apis/asyncapi.yml</inputSpec><!-- classpath, file, http(s) -->
+        <addCompileSourceRoot>true</addCompileSourceRoot><!-- default is true -->
+        <addTestCompileSourceRoot>true</addTestCompileSourceRoot><!-- default is true -->
+    </configuration>
+
+    <executions>
+        <!-- DTOs -->
+        <execution>
+            <id>generate-asyncapi-provider-dtos</id>
+            <phase>generate-sources</phase>
+            <goals>
+                <goal>generate</goal>
+            </goals>
+            <configuration>
+                <generatorName>jsonschema2pojo</generatorName>
+                <configOptions>
+                    <modelPackage>${basePackage}.core.domain.events</modelPackage>
+                    <jsonschema2pojo.isUseJakartaValidation>true</jsonschema2pojo.isUseJakartaValidation>
+                    <jsonschema2pojo.useLongIntegers>true</jsonschema2pojo.useLongIntegers>
+                </configOptions>
+            </configuration>
+        </execution>
+        <!-- Generate PROVIDER -->
+        <execution>
+            <id>generate-asyncapi-provider-implementation</id>
+            <phase>generate-sources</phase>
+            <goals><goal>generate</goal></goals>
+            <configuration>
+                <generatorName>spring-cloud-streams3</generatorName>
+                <configOptions>
+                    <role>provider</role>
+                    <style>imperative</style>
+                    <modelPackage>${basePackage}.core.domain.events</modelPackage>
+                    <producerApiPackage>${basePackage}.core.outbound.events</producerApiPackage>
+                    <consumerApiPackage>${basePackage}.adapters.commands</consumerApiPackage>
+                </configOptions>
+            </configuration>
+        </execution>
+    </executions>
+
+    <!-- add any sdk plugin (custom or standard) as dependency here -->
+    <dependencies>
+        <dependency>
+            <groupId>io.zenwave360.sdk.plugins</groupId>
+            <artifactId>asyncapi-spring-cloud-streams3</artifactId>
+            <version>${zenwave.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.zenwave360.sdk.plugins</groupId>
+            <artifactId>asyncapi-jsonschema2pojo</artifactId>
+            <version>${zenwave.version}</version>
+        </dependency>
+    </dependencies>
+</plugin>
+```
+
+Regarding the distinction between commands and events, providers and clients: you can configure as many plugin `<execution/>` as you need, either in `role` `provider` or `client`.
+
+## Producing Domain Events
+
+By default, ZenWave generates Spring Cloud Streams implementation that counts with different binders for virtually any message broker:
+
+```
+📦 target/generated-sources/zenwave
+    📦 src/main/java
+         └─ <modelPackage> models (DTOs)
+            └─ AddressDTO.java
+            └─ CustomerDTO.java
+         └─ <producerPackage>
+             └─ ICustomerEventsProducer (interface and header objects)
+             └─ CustomerEventsProducer (spring-cloud-streams producer)
+   📦 src/test/java
+         └─ <producerPackage>
+             └─ CustomerEventsProducerCaptor (in-memory producer/captor)
+             └─ EventsProducerInMemoryContext (spring-boot/manual context)
+```
+
+With this schema you just need to:
+
+- Autowire `ICustomerEventsProducer` wherever you would like to produce events.
+- Add `CustomerEventsProducer` to your Spring Boot context and set any required configuration for `spring.streams.bindings` in `application.yml`.
+
+```java
+public CustomerServiceImpl {
+    @Autowired
+    ICustomerEventsProducer eventsProducer;
+    // ...
+    public Customer createCustomer(Customer input) {
+        // ...
+        eventsProducer.onCustomerEvent(customerEvent);
+        // ...
+    }
+}
+```
+
+```yaml
+spring:
+    stream:
+      bindings:
+        on-order-event-out-0: ## you can get this name from 'CustomerEventsProducer' class
+          destination: orders.orders
+```
+
+### Record keys and headers at send time
+
+The generated producer reads the record key and the headers declared in the AsyncAPI definition. With `key: orderId` and a `customer-id` header filled from the payload, at send time it reads `orderId` and fills `customer-id` using Spring Expression Language (SpEL). Callers can supply other headers, such as `trace-id`, and override the record key with `headers.withKafkaKey(value)`. An explicit null override or a key expression that resolves to null sends an unkeyed record. A binding expression takes precedence over a legacy `kafka_messageKey` expression. Spring Cloud Stream uses `kafka_messageKey` internally.
+
+See the [AsyncAPI Generator configuration](/zenwave-sdk/plugins/asyncapi-generator/).
+
+### InMemory Event Producer (Captor) for your Tests
+
+ZenWave SDK Maven Plugin will generate an in-memory implementation of your Events Producer that you can use in your tests to capture events and perform assertions on them. All this without a message broker, TestContainers or Mockito.
+
+```java
+@Configuration
+@Profile("in-memory")
+public class ServicesInMemoryConfig extends RepositoriesInMemoryConfig {
+
+	protected final EventsProducerInMemoryContext eventsProducerInMemoryContext = new EventsProducerInMemoryContext();
+
+	protected final CustomerServiceImpl customerService = new CustomerServiceImpl(
+            customerRepository(),
+			eventsProducerInMemoryContext.customerEventsProducer());
+
+	@Bean
+	public CustomerServiceImpl customerService() {
+		return customerService;
+	}
+}
+```
+
+Now you can perform assertions on captured events in your tests:
+
+```java
+public class CustomerServiceTest {
+    CustomerEventsProducerCaptor eventsProducerCaptor = serviceInMemoryContext.customerEventsProducerCaptor();
+
+	@Test
+	void createCustomerTest() {
+		var input = new Customer();
+		// TODO fill input data
+
+		var customer = customerService.createCustomer(input);
+		assertNotNull(customer.getId());
+
+        // Assertions on captured events
+        var customerEvents = eventsProducerCaptor.getCapturedMessages(eventsProducerCaptor.onCustomerEventBindingName);
+        Assertions.assertEquals(1, customerEvents.size());
+	}
+}
+```
+
+### Letting ZenWave SDK Include Event Producers in Your Services
+
+Because this depends on ZenWave AsyncAPI Plugins naming conventions, you need to explicitly set `includeEmitEventsImplementation` to `true` in `ZenWave SDK Backend Plugin` option to include event publishing code in your core services.
+
+```java
+// This will only be generated if includeEmitEventsImplementation is set to true
+private final EventsMapper eventsMapper = EventsMapper.INSTANCE;
+private final ICustomerEventsProducer eventsProducer;
+
+@Transactional
+public Customer createCustomer(Customer input) {
+    log.debug("Request to save Customer: {}", input);
+    var customer = customerServiceMapper.update(new Customer(), input);
+    customer = customerRepository.save(customer);
+
+    // This will only be generated if includeEmitEventsImplementation is set to true
+    var customerEvent = eventsMapper.asCustomerEvent(customer);
+    eventsProducer.onCustomerEvent(customerEvent);
+
+    return customer;
+}
+```
+
+## Consuming Async Commands
+
+A service listens to two kinds of messages: commands it owns, and events published by other services. With the same plugin configuration, ZenWave generates a Listener for each of them:
+
+- Provide an implementation for the `IOnOrderEventConsumer` interface generated.
+- Add `OnOrderEventConsumer` to your Spring Boot context and set any required configuration for `spring.streams.bindings` in `application.yml`.
+
+```
+📦 target/generated-sources/zenwave
+    📦 src/main/java
+         └─ <modelPackage> models (DTOs)
+            └─ OrderDTO.java
+         └─ <consumerPackage>
+             └─ IOnOrderEventConsumer (interface you need to implement)
+             └─ OnOrderEventConsumer (spring-cloud-streams consumer)
+```
+
+`IOnOrderEventConsumer` is just a business interface without dependencies on any framework or library and retaining the nomenclature of your AsyncAPI definition (and Domain):
+
+```java
+@jakarta.annotation.Generated(value = "io.zenwave360.sdk.plugins.SpringCloudStreams3Plugin")
+public interface IOnOrderEventConsumerService {
+
+    void onOrderEvent(OrderEvent payload, OrderEventHeaders headers);
+
+}
+```
+
+Once you provide an implementation of this interface (in your Spring Boot context), you just need to set any required configuration for `spring.streams.bindings` in `application.yml`:
+
+```yaml
+spring:
+    stream:
+      bindings:
+        do-cancel-order-in-0: ## you can find this name in OnOrderEventConsumer
+          destination: orders.cancel_orders
+          group: orders.consumer
+```
+
+### Generating Async Listeners and Tests
+
+You can use [AsyncAPI Spring Cloud Streams 3 Adapter Generator](/zenwave-sdk/plugins/asyncapi-spring-cloud-streams3/#generating-consumer-adapters-skeletons) to generate Async Adapters (stubs) and Tests from AsyncAPI definitions with a command like this:
+
+```bash
+jbang zw -p io.zenwave360.sdk.plugins.SpringCloudStreams3AdaptersPlugin --help
+```
+
+```bash
+jbang zw -p io.zenwave360.sdk.plugins.SpringCloudStreams3AdaptersPlugin \
+    apiFile=src/main/resources/apis/asyncapi.yml \
+    zdlFile=src/main/resources/model/orders-model.jdl \
+    role=provider \
+    style=imperative \
+    basePackage=io.zenwave360.example \
+    consumerApiPackage=io.zenwave360.example.adapters.events \
+    modelPackage=io.zenwave360.example.core.domain.events \
+    targetFolder=.
+```
+This will generate Command Listeners and a Test for each operation in your AsyncAPI definition. Depending on configured `role`: it will generate Command Listeners for `subscribe/receive` operations for role `provider` and `publish/send` operations for role `client`.
+
+```java
+@Slf4j
+@Service
+public class DoCancelOrderConsumerService implements IDoCancelOrderConsumerService {
+
+    @Override
+    public void doCancelOrder(CancelOrderInput payload, CancelOrderInputHeaders headers) {
+        log.debug("Received CancelOrderInput: {}", payload);
+        // TODO: implement this functionality
+    }
+}
+```
+
+```java
+/**
+* Integration tests for {@link IOnOrderEventConsumerService}.
+*/
+public class OnOrderEventConsumerService extends BaseConsumerTest {
+
+    @Autowired
+    public IOnOrderEventConsumerService consumerService;
+
+    /**
+     * Test for onOrderEvent:
+     */
+    @Test
+    public void onOrderEventTest() {
+        OrderEvent payload = new OrderEvent();
+
+        OrderEventHeaders headers = new OrderEventHeaders();
+
+        // invoke the method under test
+        consumerService.onOrderEvent(payload, headers);
+        // perform your assertions here
+    }
+
+}
+```
 
 ## Some Patterns supported by ZenWave AsyncAPI Code Generator
 
-### [Exception Handling with Business Dead Letter Queue](/posts/ZenWave-AsyncAPI-Code-Generator/#exception-handling-with-business-dead-letter-queue)
-
-### [Populating Headers at Runtime Automatically](/posts/ZenWave-AsyncAPI-Code-Generator/#populating-headers-at-runtime-automatically)
-
+- [Exception Handling with Business Dead Letter Queue](/posts/ZenWave-AsyncAPI-Code-Generator/#exception-handling-with-business-dead-letter-queue)
+- [Populating Headers at Runtime Automatically](/posts/ZenWave-AsyncAPI-Code-Generator/#populating-headers-at-runtime-automatically)
 
 ## AsyncAPI Conference On Tour Madrid 2023
 
-&nbsp;
-
-<iframe width="1050" height="591" src="https://www.youtube.com/embed/gUsoD8RaCuw?si=KLGLktrNQqjxodg2" title="Code Generation For Enterprise Integration Patterns w/ AsyncAPI & ZenWave SDK - Ivan Garcia Sain-Aja" frameborder="0" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen></iframe>
+<iframe width="1050" height="591" style={{ width: '100%', height: 'auto', aspectRatio: '16 / 9' }} src="https://www.youtube.com/embed/gUsoD8RaCuw?si=KLGLktrNQqjxodg2" title="Code Generation For Enterprise Integration Patterns w/ AsyncAPI & ZenWave SDK - Ivan Garcia Sain-Aja" frameborder="0" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen></iframe>

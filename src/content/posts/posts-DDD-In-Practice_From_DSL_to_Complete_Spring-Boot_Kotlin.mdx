@@ -152,7 +152,7 @@ This section is for the most impatient. If you want to test ZenWave 360's capabi
 
 1. **Clone the base project**: Download the [base project](https://github.com/ZenWave360/zenwave-playground/tree/main/zenwave-jpa-baseline). Alternatively, you can create a Maven project from https://start.spring.io/, although you'll need to manually configure the OpenAPI Maven Generator and the ZenWave SDK Maven Plugin for AsyncAPI. Any single-module Spring-Boot Maven project will be compatible, as ZenWave only generates business code.
 
-2. **Install the necessary tools**: Follow the instructions in [Generate your first service](/docs/zenwave-sdk/getting-started/) to install ZenWave SDK CLI and the [ZenWave Domain Model Editor for ZDL for IntelliJ](https://plugins.jetbrains.com/plugin/22858-zenwave-domain-model-editor-for-zdl).
+2. **Install the necessary tools**: Follow the instructions in [Generate your first service](/docs/zenwave-sdk/#generate-your-first-service) to install ZenWave SDK CLI and the [ZenWave Domain Model Editor for ZDL for IntelliJ](https://plugins.jetbrains.com/plugin/22858-zenwave-domain-model-editor-for-zdl).
 
 3. **Execute the plugins**: In IntelliJ, open the `zenwave-scripts.zw` file and execute each plugin individually. Use the green `Play` button that appears in the left margin next to each plugin.
 
@@ -285,8 +285,8 @@ These annotations serve not only to document how our service communicates with t
 The ZDL format has evolved as an IDL language to define both OpenAPI and AsyncAPI type APIs almost completely:
 
 - [Exposing a REST API](/docs/zenwave-sdk/exposing-a-rest-api/)
-- [Producing Domain Events](/docs/zenwave-sdk/producing-domain-events/)
-- [Consuming Async Commands](/docs/zenwave-sdk/consuming-async-commands/)
+- [Producing Domain Events](/API-First/AsyncAPI/#producing-domain-events)
+- [Consuming Async Commands](/API-First/AsyncAPI/#consuming-async-commands)
 
 #### Converting ZDL to OpenAPI
 

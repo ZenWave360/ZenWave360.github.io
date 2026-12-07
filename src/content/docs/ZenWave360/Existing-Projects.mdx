@@ -4,8 +4,10 @@ description: "Bring an existing system to ZenWave models: deterministic tools co
 slug: "/docs/existing-projects/"
 ---
 
-# Existing projects
-From a running system to models you can read, check and build on.
+# Reverse engineer existing projects
+Introspect an existing system in order to generate the ZenWave models and API contracts that describe it.
+
+> Note: this page is work in progress and it's content was edited by and AI agent. It still contains usefull information about tools and techniques to reverse engineer an existing system.
 
 Most projects do not start from a blank page. They start from code, a database, some APIs and the knowledge of the team. This page is about getting from there to ZenWave models: ZDL for each bounded context, OpenAPI and AsyncAPI for the contracts. Once the models exist, the rest of the documentation applies.
 
@@ -132,3 +134,7 @@ From here the project is an existing project with models. New work follows the b
 ## The old reverse-engineering generators
 
 Earlier versions of ZenWave SDK had generators that read Java classes and produced JDL or AsyncAPI (`java-to-jdl`, `java-to-asyncapi`). They only see structure and answer none of the questions above. They are going to be deprecated in favor of the steps on this page.
+
+## Bringing this to your team
+
+The approach behind this page, models as specs for coding agents, is on one page: [When Code Is Cheap](https://ivangsa.com/when-code-is-cheap/). It also says how to get in touch if you want help bringing it to your system.

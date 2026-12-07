@@ -262,6 +262,16 @@ export const defaultComponentHandlers: Record<string, ComponentHandler> = {
     return out;
   },
 
+  // Starlight cards: one "[title](href): description" paragraph per card.
+  CardGrid: (ctx) => ctx.children(),
+  LinkCard: (ctx) => {
+    const title = str(ctx.props.title);
+    const href = str(ctx.props.href);
+    if (!title || !href) return [];
+    const description = str(ctx.props.description);
+    return [paragraph([link(ctx.absoluteUrl(href), [text(title)]), ...(description ? [text(`: ${description}`)] : [])])];
+  },
+
   Tabs: (ctx) => ctx.children(),
   TabItem: (ctx) => {
     const label = str(ctx.props.label) ?? 'Tab';

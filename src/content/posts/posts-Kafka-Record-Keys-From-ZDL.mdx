@@ -80,4 +80,4 @@ app.kafka.topics.stock-unavailable.topic: orders.stock-unavailable
 
 In both cases, configure the Kafka key serializer for the key type in your application. Avro string fields can return `Utf8`. For a binding with `type: string`, the generated producer converts a `CharSequence` returned by the expression to a Java `String` so Kafka's `StringSerializer` can encode it. If you're migrating an existing keyed topic, keep the serialized key bytes stable to preserve its partition mapping. With the Modulith outbox, the generated producer resolves the key and headers before publishing the application event, so a retry can reuse the resolved values.
 
-[Producing Domain Events](/docs/zenwave-sdk/producing-domain-events/) · [AsyncAPI Generator configuration](/zenwave-sdk/plugins/asyncapi-generator/)
+[Producing Domain Events](/API-First/AsyncAPI/#producing-domain-events) · [AsyncAPI Generator configuration](/zenwave-sdk/plugins/asyncapi-generator/)

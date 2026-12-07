@@ -66,7 +66,7 @@ export default defineConfig({
           label: 'Start',
           collapsed: false,
           items: [
-            { label: 'Documentation', link: '/docs/' },
+            { label: 'Overview', link: '/docs/' },
             { label: 'Getting Started', link: '/docs/getting-started/' },
             { label: 'Existing projects', link: '/docs/existing-projects/' },
           ],
@@ -79,14 +79,14 @@ export default defineConfig({
             { label: 'ZDL Domain Language', link: '/docs/event-driven-design/zenwave-domain-language/' },
             { label: 'Modeling Aggregates', link: '/docs/zenwave-sdk/modeling-aggregates/' },
             { label: 'REST APIs (OpenAPI)', link: '/docs/zenwave-sdk/exposing-a-rest-api/' },
-            { label: 'Events and commands (AsyncAPI)', link: '/docs/event-driven-design/events-and-commands/' },
+            { label: 'Events and commands', link: '/docs/event-driven-design/events-and-commands/' },
           ],
         },
         {
           label: 'Build with Agents',
           collapsed: false,
           items: [
-            { label: 'Build with agents', link: '/docs/build-with-agents/' },
+            { label: 'AI-assisted domain modeling', link: '/docs/build-with-agents/' },
             { label: 'Spec-Driven Development', link: '/docs/spec-driven-development/' },
           ],
         },
@@ -95,13 +95,10 @@ export default defineConfig({
           collapsed: false,
           items: [
             { label: 'ZenWave SDK', link: '/docs/zenwave-sdk/' },
-            { label: 'Generate your first service', link: '/docs/zenwave-sdk/getting-started/' },
             { label: 'Backend Application', link: '/docs/zenwave-sdk/backend-application/' },
-            { label: 'Producing Domain Events', link: '/docs/zenwave-sdk/producing-domain-events/' },
-            { label: 'Consuming Async Commands', link: '/docs/zenwave-sdk/consuming-async-commands/' },
             { label: 'Persistence: JPA and MongoDB', link: '/docs/zenwave-sdk/persistence/' },
-            { label: 'API Testing', link: '/docs/zenwave-sdk/api-testing/' },
             { label: 'API-First with OpenAPI', link: '/API-First/OpenAPI/' },
+            { label: 'API Testing', link: '/docs/zenwave-sdk/api-testing/' },
             { label: 'API-First with AsyncAPI', link: '/API-First/AsyncAPI/' },
             { label: 'Customizing Generated Code', link: '/docs/zenwave-sdk/customizing-code/' },
             { label: 'Build Your Own Customization', link: '/docs/build-your-own-customization/' },
@@ -129,7 +126,7 @@ export default defineConfig({
         },
         {
           label: 'Platform',
-          collapsed: false,
+          collapsed: true,
           items: [
             { label: 'Overview', link: '/zenwave-platform/' },
             { label: 'For modeling', link: '/zenwave-platform/modeling/' },

@@ -13,5 +13,8 @@
   "/docs/zenwave-sdk/jpa/": "/docs/zenwave-sdk/persistence/",
   "/docs/zenwave-sdk/mongodb/": "/docs/zenwave-sdk/persistence/",
   "/docs/zenwave-sdk/api-testing/spring-webtestclient/": "/docs/zenwave-sdk/api-testing/",
-  "/docs/zenwave-sdk/api-testing/karate/": "/docs/zenwave-sdk/api-testing/"
+  "/docs/zenwave-sdk/api-testing/karate/": "/docs/zenwave-sdk/api-testing/",
+  "/docs/zenwave-sdk/getting-started/": "/docs/zenwave-sdk/#generate-your-first-service",
+  "/docs/zenwave-sdk/producing-domain-events/": "/API-First/AsyncAPI/#producing-domain-events",
+  "/docs/zenwave-sdk/consuming-async-commands/": "/API-First/AsyncAPI/#consuming-async-commands"
 }

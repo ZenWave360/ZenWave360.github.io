@@ -28,7 +28,7 @@ This approach allows you to:
 
 ZDL has evolved to support defining OpenAPI APIs almost completely, including file uploads and downloads, status codes, and more.
 
-> ⚠️ **Remember**: Once generated, the OpenAPI definition becomes the source of truth for your REST API. ZDL serves as a starting point for rapid API design.
+> ⚠️ **The API definitions are your contract with the outside world.** OpenAPI and AsyncAPI are what the systems that integrate with yours read, so they are the source of truth for them. ZDL gives you a fairly complete starting point, and [overlays](/docs/zenwave-sdk/backend-application/#2-the-zw-script) cover what ZDL can't express, so you don't have to edit the generated definitions by hand. When you change the API annotations in your ZDL, regenerate to keep the model and the APIs in sync.
 
 ### Decorating your Services with `@rest`
 

@@ -33,6 +33,8 @@ function sanitizeForMdx(content) {
   content = content.replace(/<!--\s*TOC\s*-->\n?/g, '');
   content = content.replace(/(?<!`)<([a-zA-Z][a-zA-Z0-9]*)>(?!`)/g, '`<$1>`');
   content = content.replace(/(?<!`)(\$\.[a-zA-Z.]*<[^>]+>[a-zA-Z.]*)(?!`)/g, '`$1`');
+  // Braces in prose (e.g. "apis { zdl ... }" in option tables) would open an MDX expression.
+  content = content.replace(/[{}]/g, '\\$&');
 
   content = content.replace(/__CODE_SEGMENT_(\d+)__/g, (match, index) => codeSegments[Number(index)] ?? match);
 

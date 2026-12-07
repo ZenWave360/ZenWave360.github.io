@@ -1,11 +1,11 @@
 ---
-title: "Events and commands (AsyncAPI)"
-description: "Model the events your service publishes, the async commands it receives and the third-party events it listens to in ZDL, and get its AsyncAPI contract from the model."
+title: "Events and commands"
+description: "Model the events your service publishes and the async commands it receives in ZDL: external events and commands on topics documented with AsyncAPI, internal events and @listener commands inside a modular monolith."
 slug: "/docs/event-driven-design/events-and-commands/"
 ---
 
-# Events and commands (AsyncAPI)
-The asynchronous contract of your service, written in the model.
+# Events and commands
+The asynchronous side of your service, written in the model.
 
 A service talks through messages in two ways:
 
@@ -14,17 +14,23 @@ A service talks through messages in two ways:
 
 So what matters is who owns each message. The **provider** of an API publishes its events and receives its commands. A **client** listens to the provider's events and sends it commands. That is different from who produces or consumes a single message.
 
-In ZDL you write all of it in the model, next to the commands that send and receive the messages. ZenWave SDK turns it into an AsyncAPI definition, the contract other teams read.
+In ZDL you write all of it in the model, next to the commands that send and receive the messages. Messages that cross the boundary of your service go to a topic and are documented with AsyncAPI, the contract other teams read. Messages that stay inside one application, between the modules of a modular monolith, need no topic and no AsyncAPI.
 
-## Events your service publishes
+## Events
 
-`withEvents` says which events a command publishes. `@asyncapi` on the event says where it is published:
+`withEvents` says which events a command publishes:
 
 ```zdl
 service OrdersService for (CustomerOrder) {
     updateOrder(id, CustomerOrderInput) CustomerOrder withEvents OrderStatusUpdated
 }
+```
 
+### External events: `@asyncapi`
+
+An event with `@asyncapi` is external. It is published to a topic, and that topic is documented in the AsyncAPI definition of your service:
+
+```zdl
 @asyncapi({channel: "OrderUpdatesChannel", topic: "orders.order_updates"})
 event OrderStatusUpdated {
     id String
@@ -43,7 +49,7 @@ In the AsyncAPI definition this becomes:
 
 Only events that some command publishes with `withEvents` go into the definition.
 
-### Record keys and headers
+#### Record keys and headers
 
 `key` on `@asyncapi` selects a payload field as the Kafka record key. Each `@header` declares an optional header, and can fill it from the payload:
 
@@ -68,58 +74,78 @@ bindings:
       x-runtime-expression: '$message.payload#{#this.orderId}'
 ```
 
-## Commands your service receives, and events it listens to
+### Internal events: no annotation
 
-First declare the APIs the model uses, and whether your service is their provider or a client:
+An event without `@asyncapi` is internal. It is not published to a topic and is not part of the AsyncAPI definition: it is an application event, delivered inside the same application. Internal events are mostly used in modular monoliths, where one module reacts to the events of another one in-process, for instance with Spring Modulith and its transactional outbox.
+
+```zdl
+event PaymentRetried {
+    orderId String
+    attemptCount Integer
+}
+```
+
+## Commands that react to messages
+
+A command of a service can be triggered by a message instead of a REST call. Which annotation you use depends on where the message comes from.
+
+### From a topic: `@asyncapi`
+
+A command with `@asyncapi` listens to a channel documented with AsyncAPI.
+
+- **With `api`**, the channel belongs to another bounded context: the AsyncAPI definition of an API you declare in the `apis` block, as a client.
+- **Without `api`**, the channel belongs to the AsyncAPI definition of this bounded context: a command your service receives, or one of its own events.
+
+From the Payments Processing microservice of Arcadia Editions:
 
 ```zdl
 apis {
-    asyncapi(provider) default {
-        uri "orders/src/main/resources/apis/asyncapi.yml"
-    }
-    asyncapi(client) RestaurantsAsyncAPI {
-        uri "restaurants/src/main/resources/apis/asyncapi.yml"
-    }
+    asyncapi client FulfillmentShippingApi "https://raw.githubusercontent.com/arcadia-editions/fulfillment-shipping-api/main/asyncapi.yml"
+    asyncapi client OrdersCheckoutApi "https://raw.githubusercontent.com/arcadia-editions/orders-checkout-api/main/asyncapi.yml"
+}
+
+service PaymentsProcessingService for (Payment) {
+
+    // an event of another bounded context, from the AsyncAPI of OrdersCheckoutApi
+    @asyncapi(api: OrdersCheckoutApi, channel: "order-created-event-v1")
+    authorizePayment(AuthorizePaymentInput) Payment withEvents [PaymentAuthorized | PaymentDeclined | PaymentFailed]
+
+    // a channel of this bounded context's own AsyncAPI
+    @asyncapi(channel: "payment-failed-event-v1")
+    retryPayment(RetryPaymentInput) Payment? withEvents [PaymentRetried | PaymentRetryExhausted]
 }
 ```
 
-Then `@asyncapi` on a service command says which channel triggers it:
+Your AsyncAPI definition describes what your service provides: the events it publishes and the commands it receives. What it listens to from other services stays in their definitions. `ZDLToAsyncAPIClientPlugin` writes a separate client definition (`asyncapi-client.yml`) with the channels your service consumes.
+
+### Inside a modular monolith: `@listener`
+
+A command with `@listener` listens to an internal event, delivered in-process between the modules of the same application. No topic, no AsyncAPI.
+
+- **With `zdl`**, the event belongs to another bounded context: the ZDL model you declare in the `apis` block.
+- **Without `zdl`**, the event is an internal event of this bounded context.
+
+The same Payments Processing context, as a module of the Arcadia Editions modular monolith:
 
 ```zdl
-service OrdersService for (CustomerOrder) {
-    // a third-party event: we are a client of RestaurantsAsyncAPI
-    @asyncapi({api: RestaurantsAsyncAPI, channel: "KitchenOrdersStatusChannel"})
-    updateKitchenStatus(id, KitchenStatusInput) CustomerOrder withEvents OrderStatusUpdated
-
-    // a command we receive: no api, or a provider api, means we own it
-    @asyncapi({channel: "CancelOrdersChannel", topic: "orders.cancel_orders"})
-    cancelOrder(id, CancelOrderInput) CustomerOrder withEvents OrderStatusUpdated
+apis {
+    zdl client OrdersCheckoutZdl "./orders-checkout-domain-model.zdl"
+    zdl client FulfillmentShippingZdl "./fulfillment-shipping-domain-model.zdl"
 }
 
-// an event we publish
-@asyncapi({channel: "OrderUpdatesChannel", topic: "orders.order_updates"})
-event OrderStatusUpdated {}
+service PaymentsProcessingService for (Payment) {
+
+    // an event of the Orders Checkout module
+    @listener(zdl: OrdersCheckoutZdl, event: OrderCreated)
+    authorizePayment(AuthorizePaymentInput) Payment withEvents [PaymentAuthorized | PaymentDeclined | PaymentFailed]
+
+    // an internal event of this bounded context
+    @listener(event: PaymentRetried)
+    reauthorizePayment(ReauthorizePaymentInput) Payment? withEvents [PaymentAuthorized | PaymentDeclined | PaymentFailed]
+}
 ```
 
-- With an `api` of type `client`, the command listens to a third-party event.
-- With no `api`, or a `provider` one, the command receives a command your service owns.
-- `topic` sets the channel address for the messages you own (AsyncAPI v3).
-
-Your AsyncAPI definition only describes what your service provides. Third-party events stay in the definition of the service that publishes them.
-
-```yaml
-operations:
-  doCancelOrder:
-    action: receive
-    channel:
-      $ref: '#/channels/CancelOrdersChannel'
-  onOrderStatusUpdated:
-    action: send
-    channel:
-      $ref: '#/channels/OrderUpdatesChannel'
-```
-
-Keep what you provide and what you consume in separate definitions: one for your own API, and the other services' definitions for what you listen to.
+The two versions of the model differ only in these annotations: `@asyncapi` and topics for microservices, `@listener` and internal events for the modular monolith. Compare them in [Arcadia Editions](/docs/examples/eda-examples/).
 
 ## Get the AsyncAPI definition
 
@@ -132,10 +158,11 @@ jbang zw -p ZDLToAsyncAPIPlugin \
     targetFile=src/main/resources/apis/asyncapi.yml
 ```
 
-The generated definition is a draft you can review and edit. From then on it is the source of truth for the messages of your service. See [ZDL to AsyncAPI](/zenwave-sdk/plugins/zdl-to-asyncapi/) for all options.
+See [ZDL to AsyncAPI](/zenwave-sdk/plugins/zdl-to-asyncapi/) for all options.
+
+> ⚠️ **The API definitions are your contract with the outside world.** OpenAPI and AsyncAPI are what the systems that integrate with yours read, so they are the source of truth for them. ZDL gives you a fairly complete starting point, and [overlays](/docs/zenwave-sdk/backend-application/#2-the-zw-script) cover what ZDL can't express, so you don't have to edit the generated definitions by hand. When you change the API annotations in your ZDL, regenerate to keep the model and the APIs in sync.
 
 ## Next
 
-- [Producing Domain Events](/docs/zenwave-sdk/producing-domain-events/): generate the event producers from the AsyncAPI definition.
-- [Consuming Async Commands](/docs/zenwave-sdk/consuming-async-commands/): generate the listeners and their tests.
+- [API-First with AsyncAPI](/API-First/AsyncAPI/): generate the event producers, the listeners and their tests from the AsyncAPI definition.
 - [REST APIs (OpenAPI)](/docs/zenwave-sdk/exposing-a-rest-api/): the synchronous side of the contract.

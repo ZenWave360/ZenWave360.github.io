@@ -336,7 +336,7 @@ app:
 | `operationIds` | Operation ids to include in code generation. Generates code for ALL if left empty | List | [] |   |
 | `excludeOperationIds` | Operation ids to exclude in code generation. Skips code generation if is not included or is excluded. | List | [] |   |
 | `transactionalOutbox` | Transactional outbox type for message producers. | TransactionalOutboxType | none | none, modulith  |
-| `jsonschema2pojo` | JsonSchema2Pojo settings for downstream library [(docs)](https://github.com/ZenWave360/zenwave-sdk/blob/main/plugins/asyncapi-jsonschema2pojo/src/main/java/io/zenwave360/sdk/plugins/JsonSchema2PojoConfiguration.java) | Map | {} |   |
+| `jsonschema2pojo` | JsonSchema2Pojo settings for downstream library [(docs)](https://github.com/ZenWave360/zenwave-sdk/blob/main/plugins/asyncapi-jsonschema2pojo/src/main/java/io/zenwave360/sdk/plugins/JsonSchema2PojoConfiguration.java) | Map | \{\} |   |
 | `generateMessageKeys` | Generate POJOs for message binding keys (e.g. Kafka `bindings.kafka.key`) declared in selected messages. | Boolean | false |   |
 | `generateMessageHeaders` | Generate POJOs for application headers declared on selected messages or inherited from message traits. | Boolean | false |   |
 | `generateBindingHeaders` | Generate POJOs for protocol binding header schemas (HTTP/JMS/MQTT) declared in selected messages. | Boolean | false |   |
