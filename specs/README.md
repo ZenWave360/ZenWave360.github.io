@@ -28,6 +28,7 @@ Outcome of grilling session 2026-12-05. Each folder has a `spec.md` that an agen
 | G | [07-build-your-own-customization](07-build-your-own-customization/spec.md) | Human+agent guide to build a new generator customization | H | review |
 | L | [08-zdl-zfl-llm-reference](08-zdl-zfl-llm-reference/spec.md) | ZDL/ZFL `rules` docs + auto-generated `/for-agents/` subpages; zenwave-sdd syncs from site | H | – |
 | F | [09-home-sdd](09-home-sdd/spec.md) | Home hero + deterministic/anti-slop section | P, S, G | F1→F2 |
+| T | [13-template-sets-customization](13-template-sets-customization/spec.md) | Build-your-own guide: template sets as the recommended path, Java jar only to replace the official Java/Kotlin templates; prompts updated; examples repo linked | G, H | review |
 
 ## Waves
 
