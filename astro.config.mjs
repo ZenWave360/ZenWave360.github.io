@@ -99,6 +99,7 @@ export default defineConfig({
             { label: 'Persistence: JPA and MongoDB', link: '/docs/zenwave-sdk/persistence/' },
             { label: 'API-First with OpenAPI', link: '/API-First/OpenAPI/' },
             { label: 'API Testing', link: '/docs/zenwave-sdk/api-testing/' },
+            { label: 'Full-Stack Self-Contained Systems', link: '/docs/zenwave-sdk/self-contained-systems/' },
             { label: 'API-First with AsyncAPI', link: '/API-First/AsyncAPI/' },
             { label: 'Customizing Generated Code', link: '/docs/zenwave-sdk/customizing-code/' },
             { label: 'Build Your Own Customization', link: '/docs/build-your-own-customization/' },

@@ -1,6 +1,6 @@
 ---
 title: "Customizing Generated Code"
-description: "Adapt ZenWave SDK generated code to your team: project layouts, modular monoliths, custom templates and custom plugins."
+description: "Adapt ZenWave SDK generated code to your team: project layouts, modular monoliths, custom templates, template sets, Java customizations and custom plugins."
 slug: "/docs/zenwave-sdk/customizing-code/"
 ---
 
@@ -27,9 +27,13 @@ You can customize the generated code in several ways:
 
 - <Orange>Custom templates</Orange>: Modify specific templates for small adjustments (annotations, custom starters, etc.)
 
+**Template sets:**
+
+- <Orange>Template sets</Orange>: Generate another stack (Node.js, .NET, Go, Quarkus, a UI…) or change the official templates and add your own logic, with Handlebars templates and JavaScript helpers. No Java build. The recommended way to build a customization (see [Build Your Own Customization](/docs/build-your-own-customization/))
+
 **Advanced Customization:**
 - <Orange>Classpath extension</Orange>: Add custom dependencies and plugins via JBang
-- <Orange>Total customization</Orange>: Example of complete substitution replacing Java with Kotlin (see [Build Your Own Customization](/docs/build-your-own-customization/))
+- <Orange>Java customizations</Orange>: Extend the official generators with a jar of templates and Java helpers, as the Kotlin customization does
 - <Orange>Plugin creation</Orange>: Develop completely new plugins for specific cases
 
 NOTE: The less customization you need, the less effort you'll spend creating and maintaining it.
@@ -201,7 +205,35 @@ public interface {{entity.className}}Repository extends MyCustomBaseRepository<{
 
 Notice `@MyCustomRepositoryAnnotation` and `extends MyCustomBaseRepository` added to the template.
 
-**Limitations:** This approach allows modifying templates but not adding new helpers or changing generation logic.
+**Limitations:** This approach allows modifying templates but not adding new helpers, options or files. For that, use a [template set](#template-sets).
+
+## Template sets
+
+A template set is a folder, zip or URL with a `zenwave-templates.yml` manifest, Handlebars templates and JavaScript helpers. It declares which files to generate, from which model slot (each entity, aggregate, service, OpenAPI operation…), to which target path and under which condition, plus its own options. Requires ZenWave SDK 2.11 or later.
+
+You select it with the `templates` option, naming the manifest section after `#`:
+
+```shell
+jbang zw -p ZdlProjectPlugin zdlFile=zenwave-model.zdl 'templates=./template-set#backend-mystack' targetFolder=.
+```
+
+```zdl
+config {
+    plugins {
+        ZdlProjectPlugin {
+            zdlFile "zenwave-model.zdl"
+            templates "./template-set#backend-mystack"
+        }
+    }
+}
+```
+
+There are two kinds:
+
+- **For any stack:** a section for `ZdlProjectPlugin`, which has no built-in templates. The set writes every file. This is how you generate Node.js, .NET, Go or a UI from the same ZDL.
+- **On top of an official plugin:** a section with `extends` (for example `BackendApplicationProjectTemplates`) that adds, replaces or removes official templates and adds helpers.
+
+Template sets are tested with snapshot cases (`jbang zw -p TemplateSetCheck templates=. test=true`). See the reference (`TEMPLATE-SETS.md` and `ZDL-PROJECT.md` in the ZenWave SDK repository), the step-by-step guide [Build Your Own Customization](/docs/build-your-own-customization/), and working sets for Node.js, Spring MVC UIs and Quarkus in [zenwave-sdk-template-examples](https://github.com/ZenWave360/zenwave-sdk-template-examples).
 
 ## Advanced Customization
 
@@ -258,9 +290,11 @@ You can also extend the classpath by creating a custom `jbang-catalog.json` file
 
 **Important note:** Dependencies added at the beginning will override ZenWave SDK classes.
 
-### Total customization: Example of complete substitution replacing Java with Kotlin
+### Java customizations: extending the official generators
 
-ZenWave SDK allows total customization. In fact, it includes a complete customization that replaces Java with Kotlin.
+A Java customization is a jar of templates and Java helpers that extends the official generators, selected with the `templates` option. Use it when you want to replace the official Java or Kotlin templates and keep every feature of the official generators. It extends SDK internals that are not public API: it keeps working across SDK versions as long as the classes it extends stay compatible. For anything else, prefer a [template set](#template-sets).
+
+ZenWave SDK includes a complete Java customization that replaces Java with Kotlin.
 
 You can check the [Kotlin customization source code](https://github.com/ZenWave360/zenwave-sdk/tree/main/plugins/customizations/kotlin-backend-application) to see how it's implemented.
 
@@ -291,9 +325,9 @@ config {
 
 You can find several complete examples of Kotlin projects generated by this customized templates in https://github.com/ZenWave360/zenwave-playground/
 
-For Java Quarkus, see the unofficial [zenwave-quarkus customization](/posts/zenwave-quarkus-customization/).
+For Java Quarkus, see the `quarkus` template set in [zenwave-sdk-template-examples](https://github.com/ZenWave360/zenwave-sdk-template-examples).
 
-To build a customization like these for your own stack, follow [Build Your Own Customization](/docs/build-your-own-customization/). It is a step-by-step guide you can hand to a coding agent, starting from a small base project.
+To build a customization for your own stack, follow [Build Your Own Customization](/docs/build-your-own-customization/). It is a step-by-step guide you can hand to a coding agent, starting from a small base project, and covers both template sets and Java customizations.
 
 ### Creating Custom Plugins
 

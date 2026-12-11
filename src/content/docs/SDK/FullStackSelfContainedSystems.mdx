@@ -1,0 +1,142 @@
+---
+title: "Full-Stack Self-Contained Systems"
+description: "What a ZDL model can say about a web UI, which UI parts are stable enough to generate, what is left to the team, and template sets that generate full-stack apps."
+slug: "/docs/zenwave-sdk/self-contained-systems/"
+---
+
+# Full-Stack Self-Contained Systems
+
+It's time to revisit [Self-contained Systems](https://scs-architecture.org/).
+
+ZDL was born to document backend systems: event-driven and API-first. We are experimenting, and finding that with few changes to the language it can also document self-contained full-stack systems, from database to UI.
+
+A ZDL model with `@ui` services describes one such system: the domain, the APIs and events it exposes, and its UI. With coding agents, a self-contained full-stack system in a single language is a real advantage: Spring Boot with Thymeleaf or JTE, or Node.js with server-side rendering, for example. Below on this page you can find some experimental [full-stack template sets](#full-stack-template-sets).
+
+ZDL does not describe layouts or navigation between pages. It does describe the stable parts of a UI:
+
+- the server controllers that receive each form post and serve each list
+- the forms and their controls: a stable id and the input `name` the post binds to
+- the lists, with search fields and paging
+- the actions on an entity, and the states in which each one is allowed
+- the i18n message files
+
+## Documenting a UI in ZDL
+
+The only UI syntax is `@ui` on a service, with its base path, and an optional `@widget` on a field. The rest comes from what the model already says:
+
+```zdl
+enum Plan { BASIC, PRO, TEAM }
+enum SubscriptionStatus { ACTIVE, PAUSED, CANCELLED }
+
+@aggregate
+@lifecycle(field: status, initial: ACTIVE)
+entity Subscription {
+    customerEmail String required maxlength(254)
+    plan Plan required
+    startDate LocalDate required
+    resumeOn LocalDate
+    status SubscriptionStatus required
+}
+
+input SubscribeInput {
+    customerEmail String required maxlength(254)
+    plan Plan required
+    startDate LocalDate required
+}
+
+input PauseInput {
+    resumeOn LocalDate required
+}
+
+input CancelInput {
+    @widget("textarea") reason String required maxlength(500)
+}
+
+@ui("/subscriptions")
+service SubscriptionService for (Subscription) {
+    @transition(to: ACTIVE)
+    subscribe(SubscribeInput) Subscription
+
+    @transition(from: ACTIVE, to: PAUSED)
+    pauseSubscription(id, PauseInput) Subscription
+
+    @transition(from: PAUSED, to: ACTIVE)
+    resumeSubscription(id) Subscription
+
+    @transition(from: [ACTIVE, PAUSED], to: CANCELLED)
+    cancelSubscription(id, CancelInput) Subscription
+
+    getSubscription(id) Subscription?
+
+    @paginated
+    listSubscriptions() Subscription[]
+}
+```
+
+The full model is in the examples repository: [models/subscriptions](https://github.com/ZenWave360/zenwave-sdk-template-examples/blob/main/models/subscriptions/zenwave-model.zdl).
+
+From this model a UI generator can produce:
+
+- **A list page** at `/subscriptions`, paged, from `listSubscriptions`.
+- **A detail page** at `/subscriptions/{id}`, from `getSubscription`, showing the current status.
+- **A subscribe form**, from `SubscribeInput`: an email field, a select for `plan` (an enum) and a date picker for `startDate`, all required, with their error messages.
+- **Pause**: a button that opens a form asking for `resumeOn`.
+- **Resume**: a button with a confirmation, since the method has no input.
+- **Cancel**: a button that opens a form with a textarea for the `reason`.
+- **Actions by state**, from `@lifecycle` and `@transition`: an active subscription shows Pause and Cancel, a paused one shows Resume and Cancel, a cancelled one shows no actions.
+- **The controllers** behind all of it: one endpoint per form post, bound to the service method and its input.
+
+The general rules:
+
+| In the ZDL | In the UI |
+|---|---|
+| `@ui("/path")` on a service | the service has a UI, under that path |
+| aggregate the service is `for` | list page and detail page |
+| method with an input (`createX(XInput)`, `updateX(id, XInput)`) | form |
+| method with `id` and another input (`pauseSubscription(id, PauseInput)`) | action on the detail page: a button, plus a form if the input has fields |
+| method with `id` and no input | action button with a confirmation |
+| `@lifecycle(field: status, initial: ...)` on the aggregate | the status shown on list and detail pages |
+| `@transition(from: ..., to: ...)` | the action shows only when the entity is in one of the `from` states |
+| `@paginated`, list or `Page` return types | pager |
+| field type, enum | kind of control: text, number, date, checkbox, select |
+| `@widget("textarea")` | overrides the kind of control |
+| validations: `required`, `min`/`max`, `minlength`/`maxlength`, `pattern` | constraint attributes and error messages |
+| array of value objects | repeatable rows, bounded by its validations |
+| `@naturalId` | key in the URL instead of the technical id |
+
+The server stays the authority: the UI hides the actions the current state does not allow, and the service still rejects them.
+
+## The stable parts
+
+Each part derives from a name in the model, so it survives translations, copy changes and a full redesign of the page.
+
+- **Controllers.** One endpoint per form post and per list, bound to the service method. The method's input is the form object, and its validations run on the server.
+- **Controls.** Every form, control, error and action gets an id built from the model: `subscription-service.subscribe` for the form, `subscribe.customer-email` for a control, `subscribe.customer-email.error` for its error. Tests, Figma handoffs and translations use these ids. The input `name` follows your framework's binding rules (`customerEmail`, or `items[0].quantity` for a row, in Spring), so the post maps to the input type without glue code.
+- **i18n files.** The same ids are the message keys. Generate one bundle with every key and a default text from the field name ("Customer email"), and keep the translations your team writes in a second bundle that the generator never touches. A renamed field then shows up as a missing translation, not as a broken page.
+
+The id grammar and the i18n bundles are described in [UI conventions](https://github.com/ZenWave360/zenwave-sdk-template-examples/blob/main/UI-CONVENTIONS.md), a proposal for any stack. The example template sets below implement part of this: controllers, lists, and create, edit and delete forms for CRUD-shaped services. Actions, transitions by state, the ids and the i18n bundles are not implemented in them yet.
+
+## The last mile
+
+Layouts, navigation between pages, visual design and rich interactions are not in the model. Your team, or your coding agent, writes them on top of the generated parts.
+
+How long that last mile is depends on the kind of application:
+
+- **Back-office and internal admin apps**, close to CRUD: short. The generated lists, forms and actions are most of the app, and a layout plus a menu finish it.
+- **User-facing apps, or apps with richer interactions**: long. Pages follow designs made in Figma or similar, flows cross several services, and the generated pages are a starting point, or are replaced entirely.
+
+In both cases the stable parts stay: the controllers, the control ids and names, and the message keys are the same whatever the page looks like.
+
+## Full-stack template sets
+
+The [ZenWave SDK template examples](https://github.com/ZenWave360/zenwave-sdk-template-examples) repository has template sets that generate a working app from a ZDL model, UI included. The UI sets follow the self-contained systems idea: the server renders the UI in the same stack and language as the backend, with htmx for partial updates.
+
+| Template set | Stack | Generates |
+|---|---|---|
+| [springmvc](https://github.com/ZenWave360/zenwave-sdk-template-examples/tree/main/template-sets/springmvc) | Spring Boot, Spring MVC, Thymeleaf, htmx | UI controllers, form objects, list, detail and form pages, on top of the ZenWave Spring backend |
+| [springmvc-jte](https://github.com/ZenWave360/zenwave-sdk-template-examples/tree/main/template-sets/springmvc-jte) | Spring Boot, Spring MVC, JTE, htmx | the same UI with JTE templates, which are compiled and type-checked at build time |
+| [node-ssr-htmx](https://github.com/ZenWave360/zenwave-sdk-template-examples/tree/main/template-sets/node-ssr-htmx) | Node.js, Fastify, Preact SSR, htmx, Prisma | the whole app: REST API, persistence, events and UI |
+
+Each set's README shows the command that generates it into your project, and the build files it expects. To check a set against one of the example models, run `scripts/test.sh <set> [model]` from the repository root: it generates into `target/` and compiles.
+
+To write a UI set for another stack, start from [Build Your Own Customization](/docs/build-your-own-customization/) and the [UI conventions](https://github.com/ZenWave360/zenwave-sdk-template-examples/blob/main/UI-CONVENTIONS.md).
