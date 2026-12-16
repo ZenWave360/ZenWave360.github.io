@@ -48,6 +48,10 @@ The cost of the Java path: it extends generator classes, helpers and model keys 
 
 Read their code when a step needs a concrete example.
 
+:::caution[Customization examples, not official generators]
+The template sets in [zenwave-sdk-template-examples](https://github.com/ZenWave360/zenwave-sdk-template-examples) show what ZenWave SDK customization can do. They are not official or supported generators. Use them as they are, or fork them and change them to fit your project.
+:::
+
 | Target | Path | Source |
 |---|---|---|
 | Node.js REST API: Fastify, Prisma, Kafka | Template set | `nodejs-rest-api` in [zenwave-sdk-template-examples](https://github.com/ZenWave360/zenwave-sdk-template-examples) |
@@ -60,7 +64,7 @@ Read their code when a step needs a concrete example.
 
 For what a ZDL model can say about a UI, and what it leaves to you, see [Full-Stack Self-Contained Systems](/docs/zenwave-sdk/self-contained-systems/).
 
-The template set reference lives in the ZenWave SDK repository: `TEMPLATE-SETS.md` (manifest, slots, model keys, helpers, `TemplateSetCheck`), `ZDL-PROJECT.md` (`ZdlProjectPlugin`) and `docs/TEMPLATE-SET-AUTHORING.md` (a short guide for agents). Read them at the SDK version you target.
+The template set reference is on this site: [Template Sets Reference](/docs/zenwave-sdk/template-sets/) (manifest, slots, model keys, helpers, JS helpers, helper libraries, remote sets, `TemplateSetCheck`) and [ZDL Project](/docs/zenwave-sdk/template-sets/#zdl-project) (`ZdlProjectPlugin` slots and model). A summary is in [Customizing Generated Code](/docs/zenwave-sdk/customizing-code/#template-sets). Check them against the SDK version you target.
 
 ## Step 1 · Prerequisites and inputs
 
@@ -146,7 +150,7 @@ Stop and ask the human to review `docs/target-stack.md`.
 | `src/runtime/db.ts` | `single` | fixed path | always | runtime |
 | `src/services/{{service.name}}.ts` | `service` | path template | always | extension point |
 
-   The slot sets how often an entry runs: once per `entity`, `aggregate`, `service`, `input`, `output`, once (`single`), once per OpenAPI service or operation (`openApiByService`, `openApiByOperation`), per listener group (`listenersByApi`), and so on. Read the slot list and the model each slot gets in `ZDL-PROJECT.md` (or `TEMPLATE-SETS.md` for `extends` on an official plugin).
+   The slot sets how often an entry runs: once per `entity`, `aggregate`, `service`, `input`, `output`, once (`single`), once per OpenAPI service or operation (`openApiByService`, `openApiByOperation`), per listener group (`listenersByApi`), and so on. Read the slot list and the model each slot gets in [ZDL Project](/docs/zenwave-sdk/template-sets/#zdl-project-slots) (or the [Template Sets Reference](/docs/zenwave-sdk/template-sets/#slots) for `extends` on an official plugin).
 
    Ownership:
    - **generated**: rewritten on every run.
@@ -202,15 +206,17 @@ generators:
         overwrite: false
 ```
 
-   One entry per row of `docs/customization.md`. Check every key against `TEMPLATE-SETS.md`. To customize an official plugin instead, set its `plugin:` and `extends:` (for example `BackendApplicationProjectTemplates`), then add, replace or `remove` its templates.
+   One entry per row of `docs/customization.md`. Check every key against the [manifest reference](/docs/zenwave-sdk/template-sets/#manifest-reference). To customize an official plugin instead, set its `plugin:` and `extends:` (for example `BackendApplicationProjectTemplates`), then add, replace or `remove` its templates. To reuse templates and partials of another set, list it in `include:` (folder, `classpath:`, `.zip` or `https://`); its entries are not inherited, only its files are found.
 2. **Models.** OpenAPI and AsyncAPI slots need the API declared in the ZDL, for example `apis { openapi(provider) OrderApi { uri "openapi.yml" } }`.
 3. **Thin vertical slice first.** Write `docs/tasks.md` with one task per group of contract rows. Marks: `[ ]` not started, `[/]` in progress, `[x]` done or ready for review, `[!]` blocked. Only one task is `[/]` at a time. Start with one entity, its repository and one service, then do the remaining rows.
 4. **Templates.** Rewrite the base project file for each row as a Handlebars template, so its output matches the base project. Use `{{~` on block tags: the SDK does not strip lines that only hold a block tag, and has no formatter for most languages. Write templates so the output already passes the stack's formatter.
 5. **Helpers.**
-   - Opt into the SDK helper libraries in `helpers:` and call them with a dot: `{{naming.kebabCase entity.name}}`, `{{zdl.jsonPath zdl "$.services"}}`.
+   - Opt into the SDK helper libraries in `helpers:` and call them with a dot: `{{naming.kebabCase entity.name}}`, `{{zdl.jsonPath zdl "$.services"}}`. From JavaScript they live under the global `helpers`: `helpers.naming.kebabCase(name)`. Libraries: `zdl`, `naming`, `java`.
    - Put your own logic in `helpers/*.js` (shared by every template) or in an inline `{{{{js}}}}` block (one template only).
-   - Read the JS helper calling rules in `TEMPLATE-SETS.md` before writing helpers. A helper receives the current context as `this`; it cannot read outer scope variables, so pass them as hash arguments (`{{myHelper entity method=method}}`). Model maps and lists are read-only.
+   - Read the [JS helper calling rules](/docs/zenwave-sdk/template-sets/#js-helpers) before writing helpers. A helper receives the current context as `this`; it cannot read outer scope variables, so pass them as hash arguments (`{{myHelper entity method=method}}`). Model maps and lists are read-only.
    - To see the model a template receives, run `jbang zw -p ZdlToJsonPlugin zdlFile=zenwave-model.zdl`.
+   - Use an existing SDK or plugin helper when it has the semantics you need. Before adding a helper, check what its name overrides: built-in and generator helpers (`skip*`, `mapType`) < top-level `helpers:` < section `helpers:` < inline `{{{{js}}}}` blocks. Later wins; use distinctive names unless the override is intended, and read the override warnings of `TemplateSetCheck`. Inline helpers can call set helpers, not the reverse, and each template or partial has its own inline scope.
+   - Keep top-level JS code to declarations: each file is also validated alone. JS runs in a sandbox: no modules, I/O or Java access.
 6. **Snapshot tests.** Add a case per slice: `template-set/tests/<case>/` with `model.zdl`, `options.yml` and `expected/`. Create the expected files with `update=all`, review them, then delete the ones you do not want to track:
 
 ```bash
@@ -219,8 +225,10 @@ jbang zw -p TemplateSetCheck templates=. test=true update=all   # create or refr
 jbang zw -p TemplateSetCheck templates=. test=true              # check
 ```
 
-   Without `test=true`, `TemplateSetCheck` validates the manifest and compiles every template. Only the files in `expected/` are compared, unless you pass `strict=true`.
-7. **Porting an existing generator** (optional). When the set replaces output another generator already writes, write a script that runs both on the same inputs and compares the trees. Normalize what is not deterministic, such as generation dates, and list the accepted differences.
+   Without `test=true`, [`TemplateSetCheck`](/docs/zenwave-sdk/template-sets/#templatesetcheck) validates the manifest, compiles every template and prints the effective entries table. Only the files in `expected/` are compared, unless you pass `strict=true`. `update=true` rewrites only the files already in `expected/`.
+7. **Output contract.** Target paths, `when` expressions, escaping, whitespace and formatter choice are part of the output: inspect the generated source, not just a successful render. Use `{{{ }}}` only where raw output is intended. Use `raw: true` for files copied byte for byte, including binaries and files that contain runtime `{{...}}` syntax. Use partials and `include:` for shared rendered content.
+8. **Remote sets.** If the set will be served by URL, declare explicit entries for every file and replacement: only local folders, zips and classpath sets override inherited templates by path. Run the remote form too, especially replacements and includes; a local success does not prove the remote one.
+9. **Porting an existing generator** (optional). When the set replaces output another generator already writes, write a script that runs both on the same inputs and compares the trees. Normalize what is not deterministic, such as generation dates, and list the accepted differences. Compile or run the generated project where you can: valid Handlebars output can still be invalid code.
 
 Record each missing SDK feature in `docs/` with its workaround. Do not patch generated output.
 
@@ -332,7 +340,7 @@ config {
 }
 ```
 
-With the Maven plugin, set `<templates>` in `configOptions` of a `ZdlProjectPlugin` execution. A URL set must list every template in the manifest: only local folders, zips and classpath sets can override inherited templates by path.
+With the Maven plugin, set `<templates>` in `configOptions` of a `ZdlProjectPlugin` execution. A URL set must list every template in the manifest: only local folders, zips and classpath sets can override inherited templates by path. URL sets must use `https://`; for a private repository pass the `authentication` option (header or query value), as for remote API specs. `templatesOffline=true` uses the local cache only, `templatesRefresh=true` refetches.
 
 **Java customization.** Install it with `mvn install`, or deploy the jar to a Maven repository your users can reach. With a `.zw` file in ZenWave Editor:
 

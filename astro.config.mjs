@@ -103,6 +103,7 @@ export default defineConfig({
             { label: 'API-First with AsyncAPI', link: '/API-First/AsyncAPI/' },
             { label: 'Customizing Generated Code', link: '/docs/zenwave-sdk/customizing-code/' },
             { label: 'Build Your Own Customization', link: '/docs/build-your-own-customization/' },
+            { label: 'Template Sets Reference', link: '/docs/zenwave-sdk/template-sets/' },
           ],
         },
         {

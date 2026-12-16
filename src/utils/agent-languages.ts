@@ -12,6 +12,8 @@ export interface AgentLanguage {
   modeling: string[];
   /** Sidecar Markdown files appended to "Lint rules", in order. */
   lint: string[];
+  /** Docs ids of pages whose <AgentSection name="experimental"> parts form the "Experimental" section. */
+  experimental?: { docId: string; title: string }[];
   /** Sidecar full example and its fence language. */
   example: string;
   exampleLanguage: string;
@@ -26,6 +28,7 @@ export const AGENT_LANGUAGES: AgentLanguage[] = [
     docId: 'docs/event-driven-design/zenwave-domain-language',
     modeling: ['modeling-rules.md', 'asyncapi-naming-conventions.md'],
     lint: ['lint.md'],
+    experimental: [{ docId: 'docs/zenwave-sdk/self-contained-systems', title: 'Full-Stack Self-Contained Systems' }],
     example: 'example.zdl',
     exampleLanguage: 'zdl',
     grammar: 'Zdl.g4',

@@ -251,3 +251,35 @@ And the corresponding SpringMVC Controller:
 <RemoteCode
   title="DocumentApiController.java#uploadDocument" language="java" visibleRange="61,71" collapsed={true}
   url="https://github.com/ZenWave360/zenwave-playground/blob/v20260120/examples/modulith-clinical-tool-jpa/src/main/java/io/zenwave360/example/clinicaltool/modules/documents/DocumentApiController.java" />
+
+### Command Errors and Problem Details
+
+Since ZenWave SDK 2.11.0, commands declare their errors in the return union (see [Command Results](/docs/event-driven-design/zenwave-domain-language/#command-results)), and `ZDLToOpenAPIPlugin` generates one response per error:
+
+```zdl
+output VoidFailed {
+    reason String
+    retryable Boolean
+}
+
+@rest("/payments")
+service PaymentService for (Payment) {
+
+    @post(path: "/{paymentId}/void", errors: { VoidFailed: 409, PaymentNotFound: 404 })
+    @commitOn(VoidFailed)
+    voidPayment(id, VoidPaymentInput) Payment | VoidFailed | PaymentNotFound
+
+    @get("/count")
+    count() Long
+
+    @get("/{paymentId}/receipt")
+    receipt(id) Blob
+}
+```
+
+- **Status codes.** `errors: { VoidFailed: 409 }` on the HTTP annotation sets the status of each error response. Errors not listed there get `422`.
+- **Problem Details.** Error responses use a Problem Details body (`application/problem+json`): `title` and `error` are the error name and `detail` the message. When the error has an `output` of the same name, that output is in `data`. The OpenAPI document declares `ProblemDetails` and, for errors with data, `<Output>Problem` (`allOf` ProblemDetails + `data`).
+- **Primitive returns.** `count() Long` and other standard field types get a primitive response schema.
+- **Blob returns.** `receipt(id) Blob` is returned as binary content.
+
+On the implementation side, [OpenAPI Controllers](/zenwave-sdk/plugins/openapi-controllers/#errors-and-problem-details) generates an `ErrorsExceptionHandler` that maps each error exception to its status as a `ProblemDetail`, and the backend generators create the `<Error>Exception` classes the service throws.

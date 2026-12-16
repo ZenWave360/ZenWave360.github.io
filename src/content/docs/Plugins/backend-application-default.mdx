@@ -58,6 +58,28 @@ Visit https://www.zenwave360.io/docs/zenwave-sdk/backend-application for complet
 | `skipFormatting`                  | Skip java sources output formatting                                                                                                                                  | boolean          | false                   |                                                                                                                                                            |
 | `haltOnFailFormatting`            | Halt on formatting errors                                                                                                                                            | boolean          | true                    |                                                                                                                                                            |
 
+## Command results: errors
+
+Since 2.11.0, ZDL commands declare their errors in the return union, `voidPayment(id, VoidPaymentInput) Payment | VoidFailed | PaymentNotFound`, plus `@commitOn(VoidFailed)` (see [Command Results](/docs/event-driven-design/zenwave-domain-language/#command-results)). For them this plugin generates:
+
+- One `<Error>Exception` class per distinct error (`VoidFailedException`). An error with an `output` of the same name gets constructors `(output)` and `(output, message)` and `getError()`; an error with no output, a message constructor. A name already ending in `Exception` is kept; an output named `*Error` gets the `*ErrorException` class.
+- The exceptions go to the new layout package `inboundErrorsPackage`, beside the inbound port: `core.inbound.errors` in the default layout, `service.errors` layered, `errors` simple domain, `<inbound>.error` clean architecture and hexagonal (`{{inboundPackage}}.errors` for a custom layout that does not set it). Override it as any layout package, e.g. `layout.inboundErrorsPackage`. Output DTOs stay in `inboundDtosPackage`.
+- The inbound port documents `@throws` per error, and a method with `@commitOn` gets `@Transactional(noRollbackFor = { VoidFailedException.class })`: every other error rolls back.
+- Methods returning standard field types (`count() Long`) need no mapper call, and `Blob` returns are `byte[]`.
+
+A transition the ZDL does not declare keeps throwing `IllegalStateException`. Imperative style only: there are no reactive templates for errors. Template sets get a new `error` slot (one render per distinct error), see [Command results](/docs/zenwave-sdk/template-sets/#command-results).
+
+## Template sets (custom templates without Java)
+
+Customize generated files with a [template set](/docs/zenwave-sdk/customizing-code/#template-sets): a folder, `.zip`, classpath directory or `https://` URL containing a `zenwave-templates.yml` manifest and `.hbs` files. No Java class needed.
+
+```shell
+jbang zw -p BackendApplicationDefaultPlugin zdlFile=model.zdl templates=./my-set
+jbang zw -p BackendApplicationDefaultPlugin zdlFile=model.zdl templates='./my-set#backend-quarkus'
+```
+
+Remote sets use the `authentication`, `allowInsecureTemplates`, `templatesOffline` and `templatesRefresh` options. Full reference (manifest, slots, resolution order, remote sets, `TemplateSetCheck`) in [Template Sets Reference](/docs/zenwave-sdk/template-sets/).
+
 ## jMolecules Annotations
 
 Set `useJMolecules true` to annotate generated code with [jMolecules](https://jmolecules.org) DDD and

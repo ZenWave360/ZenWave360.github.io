@@ -81,7 +81,7 @@ Use these essential configuration options to get the generator running quickly:
 
 - **inputSpec**: Path or URL for the AsyncAPI specification
 - **role**: `provider` (default) or `client`
-- **templates**: `SpringCloudStream` (default) or `SpringKafka`
+- **templates**: `SpringCloudStream` (default), `SpringKafka` or a [template set](#template-sets) (folder, `.zip`, `classpath:`, `https://`) to customize generated files without Java
 - **modelPackage**: Java package for generated DTOs (required for JSON Schema)
 - **producerApiPackage**: Java package for producer interfaces (provider role)
 - **consumerApiPackage**: Java package for consumer interfaces (client role)
@@ -328,7 +328,7 @@ app:
 | `apiFile` | API Specification File | URI |  |   |
 | `apiOverlayFiles` | Ordered list of API overlay YAML files applied before dereferencing and `allOf` merge. | List | [] |   |
 | `role` | Project role: provider/client | AsyncapiRoleType | provider | provider, client  |
-| `templates` | Templates to use for code generation. | String | SpringCloudStream | SpringCloudStream, SpringKafka, FQ Class Name  |
+| `templates` | Templates to use for code generation. | String | SpringCloudStream | SpringCloudStream, SpringKafka, template set, FQ Class Name  |
 | `modelPackage` | Java Models package name | String |  |   |
 | `producerApiPackage` | Java API package name for outbound (producer) services. It can override apiPackage for producers. | String | `{{apiPackage}}` |   |
 | `consumerApiPackage` | Java API package name for inbound (consumer) services. It can override apiPackage for consumer. | String | `{{apiPackage}}` |   |
@@ -371,6 +371,34 @@ app:
 | `formatter` | Code formatter implementation | Formatters | palantir | palantir, spring, google  |
 | `skipFormatting` | Skip java sources output formatting | boolean | false |   |
 | `haltOnFailFormatting` | Halt on formatting errors | boolean | true |   |
+
+## Template sets
+
+Since 2.11.0, `templates` also accepts a [template set](/docs/zenwave-sdk/customizing-code/#template-sets): a folder, `.zip`, `classpath:` folder or `https://` URL with a `zenwave-templates.yml` manifest. `templates` is resolved in this order:
+
+1. `SpringCloudStream` or `SpringKafka`: the built-in templates, always. A folder with that name is never read as a set.
+2. A template set reference, with an optional `#section`.
+3. Anything else: a fully qualified class name of an `AbstractAsyncapiGenerator.Templates` subclass (unchanged).
+
+```shell
+jbang zw -p AsyncAPIGeneratorPlugin apiFile=asyncapi.yml role=client templates=./my-set
+jbang zw -p AsyncAPIGeneratorPlugin apiFile=asyncapi.yml templates='./my-set#kafka-smallrye'
+jbang zw -p AsyncAPIGeneratorPlugin apiFile=asyncapi.yml templates=https://example.com/sets/smallrye/zenwave-templates.yml
+```
+
+The section is the one keyed `asyncapi-generator`, or the one selected with `#section` (add `plugin: io.zenwave360.sdk.plugins.AsyncAPIGeneratorPlugin` to custom-named sections for `TemplateSetCheck`). Without `extends` only the entries of the set are generated; `extends: SpringCloudStreamTemplates` or `SpringKafkaTemplates` starts from the built-in entries, and the set adds, replaces or removes them.
+
+| Slot | Rendered |
+|---|---|
+| `common` | once |
+| `producer` / `consumer` | once, if there are producer / consumer operations |
+| `producerByService` / `consumerByService` | per service (operation tag, `DefaultService` if none) |
+| `producerByOperation` / `consumerByOperation` | per operation |
+| `producerByChannel` / `consumerByChannel` | per channel of a service |
+
+Section `formatters: { JAVA: palantir | spring | google }` is the default of the `formatter` option; an explicit `formatter` wins. The built-in templates only have `style=imperative`: a set may declare its own `style` option and select entries with `when: "{{eq style 'reactive'}}"`. DTO generation (jsonschema2pojo, Avro) is not template-set driven and still runs. Without a template set the generated output is unchanged.
+
+[`TemplateSetCheck`](/docs/zenwave-sdk/template-sets/#templatesetcheck) supports these sections; its test cases use `options.yml` with `apiFile` instead of `model.zdl`. Example: the `asyncapi-quarkus` section of the [`quarkus` template set](https://github.com/ZenWave360/zenwave-sdk-template-examples/tree/main/template-sets/quarkus). Full reference: "AsyncAPI generator" in [Template Sets Reference](/docs/zenwave-sdk/template-sets/#asyncapi-generator).
 
 ## Advanced Features
 

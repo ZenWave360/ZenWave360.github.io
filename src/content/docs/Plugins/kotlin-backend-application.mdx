@@ -19,3 +19,7 @@ templates, so it accepts the same options — see
 `useJSpecify` and `useJMolecules` are supported here too: the annotations are computed once in
 `ZDLProcessor` and rendered by the Kotlin templates, including a Kotlin
 `JMoleculesArchitectureTest`.
+
+## Command results: errors
+
+Since 2.11.0, the Kotlin templates generate the same command results as the Java ones (see [Backend Application Default](/zenwave-sdk/plugins/backend-application-default/#command-results-errors)): one `<Error>Exception` per distinct error in `layout.inboundErrorsPackage`, `@throws` documented per error on the inbound port, and `@Transactional(noRollbackFor = [VoidFailedException::class])` for `@commitOn` errors. `Blob` returns are `ByteArray`. The Kotlin `OpenAPIControllersKotlinTemplates` generate the `ErrorsExceptionHandler` too (see [OpenAPI Controllers](/zenwave-sdk/plugins/openapi-controllers/#errors-and-problem-details)).

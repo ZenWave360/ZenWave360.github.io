@@ -137,7 +137,7 @@ export interface ForAgentsPage {
   markdown: string;
 }
 
-const AGENT_SECTION_NAMES = ['annotations', 'rules', 'modeling', 'lint'] as const;
+const AGENT_SECTION_NAMES = ['annotations', 'rules', 'modeling', 'lint', 'experimental'] as const;
 type AgentSectionName = (typeof AGENT_SECTION_NAMES)[number];
 
 /** Renders a sidecar Markdown file as a sub-section: its H1 becomes an H3, relative links to other sidecars become site URLs. */
@@ -162,7 +162,7 @@ export async function renderForAgentsMarkdown(
   const doc = (await getPlainDocs()).find((d) => d.id === language.docId);
   if (!doc) throw new Error(`[for-agents] human page not found: ${language.docId}`);
 
-  const buckets: Record<AgentSectionName, MdNode[]> = { annotations: [], rules: [], modeling: [], lint: [] };
+  const buckets: Record<AgentSectionName, MdNode[]> = { annotations: [], rules: [], modeling: [], lint: [], experimental: [] };
   const components: Record<string, ComponentHandler> = {
     HumanOnly: () => [],
     AgentSection: (ctx) => {
@@ -228,6 +228,40 @@ export async function renderForAgentsMarkdown(
       : '',
   );
   section('Lint rules', bucket('lint'), ...language.lint.map((file) => renderSidecarMarkdown(language, file)));
+
+  // Experimental parts of other pages (e.g. full-stack UIs): only their <AgentSection name="experimental"> parts.
+  const experimental: string[] = [];
+  for (const extra of language.experimental ?? []) {
+    const extraDoc = (await getPlainDocs()).find((d) => d.id === extra.docId);
+    if (!extraDoc) throw new Error(`[for-agents] experimental page not found: ${extra.docId}`);
+    const parts: MdNode[] = [];
+    mdxToMarkdown(extraDoc.entry.body ?? '', {
+      site: SITE,
+      remoteCodeCache: remoteCodeCache as RemoteCodeCache,
+      components: {
+        HumanOnly: () => [],
+        AgentSection: (ctx) => {
+          if (ctx.props.name === 'experimental') parts.push(...ctx.childBlocks());
+          return [];
+        },
+      },
+      resolveLink: target === 'md' ? await docsLinkResolver() : undefined,
+      onWarning: (message) => console.warn(`[for-agents] ${extra.docId}: ${message}`),
+    });
+    const extraUrl = `${SITE}${extraDoc.htmlPath}`;
+    experimental.push(
+      `From [${extra.title}](${link(`${SITE}${extraDoc.mdPath}`, extraUrl)}):`,
+      toMarkdown(shiftHeadings(parts, 3)),
+    );
+  }
+  section(
+    'Experimental: full-stack and self-contained systems',
+    experimental.length
+      ? '> Not part of the language. `@ui` and `@widget` are annotations that the example template sets read, to show how a generator can build full-stack DDD as Code from the current ZDL. They are not the canonical way to define UIs: use them only when the project generates its UI with those template sets, or with a fork of them.'
+      : '',
+    ...experimental,
+    experimental.length ? 'Example models: [zenwave-sdk-template-examples/models](https://github.com/ZenWave360/zenwave-sdk-template-examples/tree/main/models): `subscriptions` (lifecycle and transitions), `ui-controls` (every kind of control, `@widget`), `payments-command-outcomes` (`@ui(onSuccess, onFailure)`).' : '',
+  );
 
   const exampleSource = upstream(language, language.example);
   section(

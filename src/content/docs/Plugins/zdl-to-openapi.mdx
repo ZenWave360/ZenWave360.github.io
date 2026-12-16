@@ -10,6 +10,8 @@ Generate OpenAPI definition from ZDL Models:
 
 - Component Schemas for entities, plain and paginated lists
 - CRUD operations for entities
+- One response per command error, with Problem Details bodies (since 2.11.0)
+- Primitive (`Long`, `Boolean`...) and binary (`Blob`) responses (since 2.11.0)
 
 ```shell
 jbang zw -p io.zenwave360.sdk.plugins.ZDLToOpenAPIPlugin \
@@ -18,6 +20,16 @@ jbang zw -p io.zenwave360.sdk.plugins.ZDLToOpenAPIPlugin \
     idTypeFormat=int64 \
     targetFile=src/main/resources/model/openapi.yml
 ```
+
+## Command errors
+
+Since 2.11.0, a command that declares errors in its return union, `voidPayment(id, VoidPaymentInput) Payment | VoidFailed | PaymentNotFound`, gets one response per error:
+
+- The status comes from `@post(errors: { VoidFailed: 409 })` (or the other HTTP annotations); errors not listed there get `422`.
+- The body is Problem Details: the document declares `ProblemDetails` and, for an error with an `output` of the same name, `<Output>Problem` (`allOf` ProblemDetails + `data`), with the error output in `data`.
+- Commands returning standard field types (`count() Long`) get primitive response schemas, and `Blob` returns are binary.
+
+See [Command Results](/docs/event-driven-design/zenwave-domain-language/#command-results) and [REST APIs](/docs/zenwave-sdk/exposing-a-rest-api/#command-errors-and-problem-details).
 
 ## Options
 

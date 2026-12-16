@@ -36,6 +36,16 @@ jbang zw -p io.zenwave360.sdk.plugins.OpenAPIControllersPlugin \
 
 Overlay files are applied in order. This is intended for local files and file-backed `classpath:` resources.
 
+## Errors and Problem Details
+
+Since 2.11.0, when ZDL commands declare errors in their return union (see [Command Results](/docs/event-driven-design/zenwave-domain-language/#command-results)), this plugin generates an `ErrorsExceptionHandler` (`@RestControllerAdvice`, no `@Order`) that maps each `<Error>Exception` to its HTTP status as a `ProblemDetail` (`application/problem+json`):
+
+- `title` and `error`: the error name; `detail`: the exception message; `data`: the error output, for errors with an `output` of the same name.
+- Status: `errors: { VoidFailed: 409 }` on the ZDL HTTP annotation, `422` by default.
+- It only applies to `@RestController` controllers. If another advice handles `RuntimeException`, set an order.
+
+Primitive responses (`count() Long`) and `Blob` responses (served as a binary download) are generated too. Java and Kotlin templates.
+
 ## Configuring OpenAPI Generator for Compatibility
 
 Default options for https://openapi-generator.tech/docs/generators/spring/ have changes over time and different versions. Here is a sample configuration that works with this version of ZenWave360 SDK.

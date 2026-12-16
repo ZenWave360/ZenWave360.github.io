@@ -314,12 +314,15 @@ ZDL accepts any annotation name: it is the SDK plugins that interpret them. Thes
 | `@lifecycle(field: f, initial: S)` | aggregate, aggregate root entity | State machine over the enum field `f`, starting at `S`. See [Lifecycle and Transitions](#lifecycle-and-transitions). |
 | `@transition(from: S, to: T)` | command | Allowed source state(s) and target state. `from` may be a list, and is omitted on the creation command. |
 | `@rules(ruleA, ruleB)` | command | The [rules](#rules) the command applies. |
+| `@commitOn(ErrorA, ErrorB)` | command | Errors of the return union that commit the transaction instead of rolling it back. See [Command Results](#command-results). |
+| `@success(...)`, `@failure(...)` | command | Outcome branches, for checks and diagrams only: generators do not read them. See [Command Results](#command-results). |
 | `@invariant` | rule | A rule that always holds. See [Rules](#rules). |
 | `@rest("/path")` | service | Base path of the REST adapter that exposes the service. |
-| `@get`, `@post`, `@put`, `@delete` `("/path")` | command | HTTP method and path of the command in that REST adapter. |
+| `@get`, `@post`, `@put`, `@delete` `("/path")` | command | HTTP method and path of the command in that REST adapter. `errors: { Error: 409 }` sets the HTTP status of each error (default 422). |
 | `@paginated` | command | The command returns a page of results. |
 | `@async("executorName")` | command | Generates an asynchronous method plus a `...Sync` one. |
 | `@fileupload`, `@filedownload("field")` | command | File upload or download over REST. |
+| `@ui("/path")`, `@ui(onSuccess: ..., onFailure: ...)`, `@widget("kind")` | service, command, field | Experimental, not part of the language: annotations that the example full-stack template sets read to generate a UI. See [Full-Stack Self-Contained Systems](/docs/zenwave-sdk/self-contained-systems/). |
 | `@asyncapi({ channel: "...", topic: "..." })` | event | Channel and topic the event is published to. |
 | `@asyncapi(api: XApi, channel: "...")` | command | Microservices: the command consumes an event from that channel of the `asyncapi client` API `XApi`. Omit `api` for an event of the same model. |
 | `@listener(zdl: XZdl, event: EventName)` | command | Modulith: the command consumes an in-process event of the `zdl client` model `XZdl`. Omit `zdl` for an event of the same model. |
@@ -565,7 +568,7 @@ Services follow this structure:
 service <service name> for (<aggregate>[,<aggregate>]*)] {
   [<command javadoc>]
   [<command annotation>*]
-  <command name>([<id>], [<CommandInput>]) [<CommandOutput>] [withEvents <DomainEvent>*]
+  <command name>([<id>], [<CommandInput>]) [<CommandOutput>] [| <Error>]* [withEvents <DomainEvent>*]
 }
 ```
 
@@ -586,6 +589,8 @@ Service commands resemble Java methods but have important differences. They supp
 - Can be any `entity` or `output` type, or omitted entirely
 - If an entity type, indicates the entity will be created or updated
 - Can be marked optional with `?` if the command may not return output
+- Can be a standard field type (`Long`, `Boolean`, `String`, `BigDecimal`...) or a `Blob` (since 2.11.0)
+- Can be followed by the errors the command may end with: `Payment | VoidFailed | PaymentNotFound` (since 2.11.0, see [Command Results](#command-results))
 
 **Events:**
 - Use `withEvents` to specify domain events published after command execution
@@ -613,6 +618,47 @@ entity CustomerOrder {}
 input AttachmentFileInput {}
 output AttachmentFileOutput {}
 ```
+
+### Command Results
+
+Since ZenWave SDK 2.11.0, a command declares what it returns and the errors it can end with, in its return union:
+
+```zdl
+output VoidFailed {
+    reason String
+    retryable Boolean
+}
+
+@rest("/payments")
+service PaymentService for (Payment) {
+
+    @post(path: "/{paymentId}/void", errors: { VoidFailed: 409, PaymentNotFound: 404 })
+    @commitOn(VoidFailed)
+    @success(to: VOIDED, returns: Payment, events: PaymentVoided)
+    @failure(to: VOID_FAILED, error: VoidFailed, events: PaymentVoidFailed)
+    @failure(error: PaymentNotFound)
+    @transition(from: [AUTHORIZED, CAPTURE_FAILED], to: [VOIDED, VOID_FAILED])
+    voidPayment(id, VoidPaymentInput) Payment | VoidFailed | PaymentNotFound withEvents [PaymentVoided | PaymentVoidFailed]
+
+    @delete("/{paymentId}")
+    cancel(id) void | NotCancellable
+
+    @get("/count")
+    count() Long
+
+    @get("/{paymentId}/receipt")
+    receipt(id) Blob
+}
+```
+
+- **Errors.** Every name after the first type in the union is an error. An error with an `output` of the same name (`VoidFailed` above) carries that data; any other error (`PaymentNotFound`, `NotCancellable`) carries only a message. A command with no result writes `void` before its errors: `cancel(id) void | NotCancellable`.
+- **`@commitOn(Error, ...)`.** The transaction commits when one of these errors is thrown; every other error rolls back.
+- **`@success` / `@failure`.** Describe the outcome branches (target state, result, error, events). They are for checks and diagrams only: generators do not read them, so adding or removing outcomes never changes generated files.
+- **Primitive returns.** Commands can return standard field types (`Long`, `Boolean`, `String`, `BigDecimal`...), with no mapper call.
+- **Blob returns.** A `Blob` is returned as `byte[]` (`ByteArray` in Kotlin) and served by the REST controller as a binary download.
+- **HTTP status.** `errors: { VoidFailed: 409 }` on the HTTP annotation sets the status of each error response; the default is 422. See [REST APIs](/docs/zenwave-sdk/exposing-a-rest-api/#command-errors-and-problem-details).
+
+The backend generators create one `<Error>Exception` class per distinct error, and the REST adapters return each error as Problem Details. See [Backend Application Default](/zenwave-sdk/plugins/backend-application-default/#command-results-errors).
 
 ### Service CRUD Commands
 
