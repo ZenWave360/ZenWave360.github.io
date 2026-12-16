@@ -4,64 +4,23 @@ slug: "/docs/event-driven-design/zenwave-flow-language/"
 description: "ZFL describes a business flow across Bounded Contexts, the textual counterpart of an Event Storming board: the instance view, starts, policies (when ... do ...), commands, calls and responses, outcomes, timers and end states with the expected state of each aggregate, the systems that own the work, plus the flow's business rules in natural language. ZDL then describes each Bounded Context of the flow."
 ---
 
-import Quote from '../../../components/Quote.astro';
-import QuoteAuthor from '../../../components/QuoteAuthor.astro';
+import Image from '../../../components/Image.astro';
+import RemoteCode from '../../../components/RemoteCode.astro';
 import HumanOnly from '../../../components/HumanOnly.astro';
 import AgentSection from '../../../components/AgentSection.astro';
 
 # ZenWave Flow Language (ZFL)
-
-A domain specific language (DSL) for modeling business flows discovered with Event Storming.
+A domain specific language (DSL) for modeling business flows discovered with Event Storming. A ZFL model describes the events, commands, policies, systems and outcomes that cross Bounded Contexts: the textual counterpart of an Event Storming board, readable by humans and parseable by tools and agents.
 
 <HumanOnly>
 
 **For agents →** a compact, self-contained version of this page, generated on every build: [ZFL for agents](/docs/event-driven-design/zenwave-flow-language/for-agents/) ([Markdown](/docs/event-driven-design/zenwave-flow-language/for-agents.md)).
 
-<Quote>
-    ZFL gives Event Storming findings a structured home: readable by humans, parseable by tools, and stable enough to version, review, search, and generate from.
-    <QuoteAuthor>- ZenWave 360</QuoteAuthor>
-</Quote>
-
 </HumanOnly>
 
-## Guide: How and Why to Use ZFL
+<Image light="/page-assets/zenwave-platform/zfl-eventflow-light.webp" dark="/page-assets/zenwave-platform/zfl-eventflow-dark.webp" alt="A ZFL business flow next to its EventFlow diagram of commands, events and policies across bounded contexts" />
 
-### What is ZenWave Flow Language
-
-ZFL is a language for describing the flow of business events, commands, policies, systems, and outcomes across one or more Bounded Contexts.
-
-Where ZDL describes the inside of a Bounded Context, ZFL describes the flow that crosses boundaries. It is the textual counterpart of an Event Storming board.
-
-ZFL is designed to be compact, readable, and precise enough for tooling. It works well when you want to keep the business story visible while also giving generators, agents, and architecture tools a machine-readable model.
-
-<HumanOnly>
-
-For a narrative walkthrough of translating an Event Storming board into ZFL, see [From Event Storming to ZFL](https://ivangsa.com/articles/arcadia/004-from-event-storming-to-zfl/).
-
-### What Problems ZFL Solves
-
-- Capturing Event Storming findings in a format that can be versioned and reviewed
-- Making policies explicit with `when ... do ...` blocks
-- Keeping happy paths, failure paths, retries, compensations, and timeouts visible
-- Connecting flow steps to the systems and services that own them
-- Providing enough structure for downstream generation of ZDL models, AsyncAPI definitions, tests, documentation, and architecture views
-
-</HumanOnly>
-
-### How ZFL Fits into a Real Project
-
-- Event Storming discovers the flow as events, commands, policies, actors, and time-based rules
-- ZFL turns that discovery into a durable flow model
-- Systems and services in ZFL connect the flow to Bounded Contexts and ZDL files
-- ZDL then describes each Bounded Context in detail
-- ZenWave SDK and AI agents can use both models to generate consistent implementation artifacts
-
-ZFL and ZDL are complementary:
-
-| Language | Main Question | Typical Scope |
-|---|---|---|
-| ZFL | What happens across the business flow? | Cross-context process, policies, events, commands, systems |
-| ZDL | What is inside this Bounded Context? | Aggregates, entities, services, commands, events, APIs |
+## Learn by example
 
 ### Minimal Complete ZFL Example
 
@@ -76,13 +35,13 @@ flow CheckoutFlow {
     }
 
     when StartCheckout do authorizePayment {
-        service Payments.PaymentService for (Payment)
+        service Payments.PaymentService
         emits PaymentAuthorized
         emits PaymentDeclined
     }
 
     when PaymentDeclined do cancelOrder {
-        service Orders.OrderService for (Order)
+        service Orders.OrderService
         emits OrderCancelled
     }
 
@@ -92,6 +51,30 @@ flow CheckoutFlow {
     }
 }
 ```
+
+<HumanOnly>
+
+### A real flow
+
+The Place Order flow of [Arcadia Editions](/docs/examples/eda-examples/#the-place-order-flow-zfl), complete.
+
+<RemoteCode
+  summary="Arcadia place-order-flow.zfl"
+  language="zfl" collapsed={true}
+  url="https://github.com/arcadia-editions/arcadia-editions-architecture/blob/website-docs/2026-12/business-flows/place-order-flow.zfl" />
+
+For a narrative walkthrough of translating an Event Storming board into ZFL, see [From Event Storming to ZFL](https://ivangsa.com/articles/arcadia/004-from-event-storming-to-zfl/).
+
+### ZFL and ZDL
+
+ZFL describes the flow across Bounded Contexts, and ZDL describes what is inside each one. Systems in ZFL point to the ZDL files.
+
+| Language | Main Question | Typical Scope |
+|---|---|---|
+| ZFL | What happens across the business flow? | Cross-context process, policies, events, commands, systems |
+| ZDL | What is inside this Bounded Context? | Aggregates, entities, services, commands, events, APIs |
+
+</HumanOnly>
 
 ## Building a Flow Incrementally with ZFL
 
@@ -136,7 +119,7 @@ Policies are the main building block of ZFL. They translate the Event Storming p
 
 ```zfl
 when OrderCreated do authorizePayment {
-    service PaymentsProcessing.PaymentsProcessingService for (Payment)
+    service PaymentsProcessing.PaymentsProcessingService
     emits PaymentAuthorized
     emits PaymentDeclined
     emits PaymentFailed
@@ -160,7 +143,7 @@ flow PlaceOrderFlow {
 
     @rules(minimumAmount)
     when PlaceOrderRequested do placeOrder {
-        service OrdersCheckout.OrdersCheckoutService for (Order)
+        service OrdersCheckout.OrdersCheckoutService
         emits OrderPlaced
     }
 }
@@ -174,13 +157,13 @@ Business flows rarely have only one outcome. ZFL keeps branches explicit by nami
 
 ```zfl
 when PaymentFailed do retryPayment {
-    service PaymentsProcessing.PaymentsProcessingService for (Payment)
+    service PaymentsProcessing.PaymentsProcessingService
     emits PaymentRetried
     emits PaymentRetryExhausted
 }
 
 when PaymentDeclined, PaymentRetryExhausted do releaseStock {
-    service CatalogProducts.CatalogProductsService for (Product)
+    service CatalogProducts.CatalogProductsService
     emits StockReleased
 }
 ```
@@ -193,7 +176,7 @@ When you want to make emission branches explicit, use `@outcome` to group relate
 
 ```zfl
 when OrderCreated do authorizePayment {
-    service PaymentsProcessing.PaymentsProcessingService for (Payment)
+    service PaymentsProcessing.PaymentsProcessingService
 
     @outcome("authorized")
     emits PaymentAuthorized, OrderUpdated
@@ -218,14 +201,14 @@ Most flow steps are modeled as event-to-command policies. Sometimes a command ne
 
 ```zfl
 when StartOrderCheckout do startOrderCheckout {
-    service OrdersCheckout.OrdersCheckoutService for (Order)
+    service OrdersCheckout.OrdersCheckoutService
     call reserveStock
     on StockReserved emits OrderCreated
     on StockUnavailable emits StockUnavailable
 }
 
 do reserveStock {
-    service CatalogProducts.CatalogProductsService for (Product)
+    service CatalogProducts.CatalogProductsService
     emits response StockReserved
     response StockUnavailable
 }
@@ -239,7 +222,7 @@ An `on` line handles one response of the `call` just before it. When the `on` an
 
 ```zfl
 when RequestBooking, RequestAssistedBooking do bookSlot {
-    service Bookings.BookingService for (Booking)
+    service Bookings.BookingService
 
     call getBookingTerms
     on SlotNotBookable response SlotNotBookable
@@ -252,13 +235,13 @@ when RequestBooking, RequestAssistedBooking do bookSlot {
 }
 
 do getBookingTerms {
-    service Facilities.FacilityCatalogService for (Facility)
+    service Facilities.FacilityCatalogService
     response BookingTermsResult
     response SlotNotBookable
 }
 
 do checkBookingHolder {
-    service Accounts.AccountService for (Account)
+    service Accounts.AccountService
     response HolderEligibleResult
     response HolderNotEligible
     response HolderBlocked
@@ -284,7 +267,7 @@ When the caller should not wait for an inline response, use `async call`.
 
 ```zfl
 when OrderCreated do authorizePayment {
-    service PaymentsProcessing.PaymentsProcessingService for (Payment)
+    service PaymentsProcessing.PaymentsProcessingService
     async call authorizePayment
 }
 
@@ -337,7 +320,7 @@ Compensating actions can be documented with annotations. The syntax is intention
 ```zfl
 @compensates(reserveStock)
 when PaymentDeclined, PaymentRetryExhausted, ReservationExpired do releaseStock {
-    service CatalogProducts.CatalogProductsService for (Product)
+    service CatalogProducts.CatalogProductsService
     emits StockReleased
 }
 ```
@@ -409,7 +392,7 @@ Service references inside flow steps use the same names:
 
 ```zfl
 when OrderCreated do authorizePayment {
-    service PaymentsProcessing.PaymentsProcessingService for (Payment)
+    service PaymentsProcessing.PaymentsProcessingService
     emits PaymentAuthorized
 }
 ```
@@ -805,7 +788,7 @@ A rule name containing `-` is written quoted: `@rules("stock-first")`. A qualifi
 ```zfl
 @rules(minimumAmount, "stock-first")
 when PlaceOrderRequested do placeOrder {
-    service OrdersCheckout.OrdersCheckoutService for (Order)
+    service OrdersCheckout.OrdersCheckoutService
     emits OrderPlaced
 }
 ```
@@ -834,7 +817,7 @@ When blocks model event-to-command policies.
 [<javadoc>]
 [<annotation>*]
 when <Trigger> do <commandName> {
-    [service <SystemName>.<ServiceName> [for (<Aggregate>, ...)]]
+    [service <SystemName>.<ServiceName>]
     [call <commandName>]
     [async call <commandName>]
     [on <EventName>[, <EventName>]* call <commandName>]
@@ -864,7 +847,7 @@ Do blocks define commands that can be called directly or documented independentl
 
 ```zfl
 do reserveStock {
-    service CatalogProducts.CatalogProductsService for (Product)
+    service CatalogProducts.CatalogProductsService
     emits response StockReserved
     response StockUnavailable
 }
@@ -874,18 +857,22 @@ A `do` block that no `when … do` triggers and no `call` or `on … call` calls
 
 ## Service References
 
-Service references connect a flow command to the service that owns it, and can optionally name the aggregates the service works with using `for (...)`.
+Service references connect a flow command to the service that owns it, as `<SystemName>.<ServiceName>`.
 
 ```zfl
-service OrdersCheckout.OrdersCheckoutService for (Order)
+service OrdersCheckout.OrdersCheckoutService
 ```
 
 The `service` line is optional. A command without it is valid, and the editor gives a warning: `Action 'bookSlot' does not declare a service.` The diagrams draw such a command by its system or its name.
 
-The `for (...)` clause is optional, both in flow commands and inside a `systems` block, and accepts several aggregates.
+A service reference in a flow step has no `for (...)` clause. The aggregates a service works with are declared only in the `systems` block, where `for (...)` is optional and accepts several aggregates:
 
 ```zfl
-service CatalogProductsService for (Product, StockReservation)
+systems {
+    CatalogProducts {
+        service CatalogProductsService for (Product, StockReservation)
+    }
+}
 ```
 
 ## Systems Block

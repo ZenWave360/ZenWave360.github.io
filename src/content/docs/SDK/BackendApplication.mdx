@@ -6,28 +6,13 @@ slug: "/docs/zenwave-sdk/backend-application/"
 import RemoteCode from '../../../components/RemoteCode.astro';
 import CodeGeneration from '../../../components/CodeGeneration.astro';
 import Image from '../../../components/Image.astro';
-import Quote from '../../../components/Quote.astro';
-import QuoteAuthor from '../../../components/QuoteAuthor.astro';
 
 # Developing a Backend Application with ZenWave SDK
 From a ZDL model to a Spring Boot backend: the generator writes the structure, the rules in the model guide the last mile.
 
-<Quote>
-    The term 'model' has a dual meaning in DDD: it's a representation of a concept in the problem space and a representation of a concept in the solution space.
-    <QuoteAuthor>- Eric Evans in Domain Driven Design</QuoteAuthor>
-</Quote>
-
 ZenWave Domain Model Language (ZDL) describes a bounded context as code: aggregates, entities, services and commands, events, and business rules in natural language. ZenWave SDK plugins turn that model into a backend application. The generator writes the deterministic part: entities, repositories, service interfaces and scaffolding, mappers, API definitions, controllers and tests. The `rules` of the model are the spec for what the generator cannot write.
 
-This page walks through a complete example, the **AsyncAPI Shopping Cart** of [zenwave-playground](https://github.com/ZenWave360/zenwave-playground/tree/v20261205/examples/asyncapi-shopping-cart) (tag `v20261205`):
-
-1. [The ZDL model, with rules](#1-the-model-zdl-with-rules)
-2. [The `.zw` script that runs the plugins, with overlays](#2-the-zw-script)
-3. [The generated code, layer by layer](#3-generated-code-layer-by-layer)
-4. [Where the rules land: the last mile](#4-where-the-rules-land-the-last-mile)
-5. [How to run it](#5-how-to-run)
-
-The [AsyncAPI Shopping Cart example page](/docs/examples/eda-examples/asyncapi-shopping-cart/) covers the Kafka and Avro side: the `apis` module and the `client` consumer.
+This page walks through a complete example, the **AsyncAPI Shopping Cart** of [zenwave-playground](https://github.com/ZenWave360/zenwave-playground/tree/v20261205/examples/asyncapi-shopping-cart) (tag `v20261205`). The [AsyncAPI Shopping Cart example page](/docs/examples/eda-examples/asyncapi-shopping-cart/) covers the Kafka and Avro side.
 
 ## Project structure
 

@@ -8,9 +8,15 @@ import AgentPromptActions from '../../../components/AgentPromptActions.astro';
 
 # Build Your Own Customization
 
-ZenWave SDK generates Spring Boot in Java by default. A **customization** makes the same ZDL, OpenAPI and AsyncAPI models generate code for another stack, or generate the default stack your way. There are two ways to build one:
+ZenWave SDK generates Spring Boot in Java by default. A **customization** makes the same ZDL, OpenAPI and AsyncAPI models generate code for another stack, or generate the default stack your way. What you build is a folder, and you use it with one option:
 
-- **Template set (recommended).** A folder, zip or URL with a `zenwave-templates.yml` manifest, Handlebars templates and JavaScript helpers. No Java, no Maven, no jar. It works for any target language. You select it with the `templates` option: `templates=<folder|zip|url>#<section>`. Requires ZenWave SDK 2.11 or later.
+```bash
+jbang zw -p BackendApplicationDefaultPlugin zdlFile=model.zdl templates=./my-set
+```
+
+There are two ways to build one:
+
+- **Template set (recommended).** A folder, zip or URL with a `zenwave-templates.yml` manifest, Handlebars templates and JavaScript helpers. No Java, no Maven, no jar. It works for any target language. Requires ZenWave SDK 2.11 or later.
 - **Java customization.** A Maven jar of Handlebars templates and Java helpers that extends the official generators. Use it only when you want to replace the official Java or Kotlin templates and keep every feature of the official generators.
 
 This guide has two readers: you and your coding agent. Each step has an **Agent:** block with instructions to follow and a **Human:** line that explains why the step exists.

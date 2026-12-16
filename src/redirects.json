@@ -1,4 +1,6 @@
 {
+  "/docs/zenwave-sdk/api-testing/": "/API-First/OpenAPI/",
+  "/page/API-First-with-AsyncAPI/": "/API-First/AsyncAPI/",
   "/plugin/": "/zenwave-platform/",
   "/zenwave-sdk/": "/zenwave-sdk/plugins/",
   "/docs/examples/index/": "/docs/examples/eda-examples/",
@@ -12,8 +14,8 @@
   "/docs/examples/ddd-examples/customer-address-jpa/": "/docs/examples/ddd-examples/transactional-outbox-modulith-jpa/",
   "/docs/zenwave-sdk/jpa/": "/docs/zenwave-sdk/persistence/",
   "/docs/zenwave-sdk/mongodb/": "/docs/zenwave-sdk/persistence/",
-  "/docs/zenwave-sdk/api-testing/spring-webtestclient/": "/docs/zenwave-sdk/api-testing/",
-  "/docs/zenwave-sdk/api-testing/karate/": "/docs/zenwave-sdk/api-testing/",
+  "/docs/zenwave-sdk/api-testing/spring-webtestclient/": "/API-First/OpenAPI/",
+  "/docs/zenwave-sdk/api-testing/karate/": "/API-First/OpenAPI/",
   "/docs/zenwave-sdk/getting-started/": "/docs/zenwave-sdk/#generate-your-first-service",
   "/docs/zenwave-sdk/producing-domain-events/": "/API-First/AsyncAPI/#producing-domain-events",
   "/docs/zenwave-sdk/consuming-async-commands/": "/API-First/AsyncAPI/#consuming-async-commands"

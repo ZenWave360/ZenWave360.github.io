@@ -9,26 +9,7 @@ import CodeGeneration from '../../../components/CodeGeneration.astro';
 import Image from '../../../components/Image.astro';
 
 # REST APIs (OpenAPI)
-The REST API of your domain services, written in the model.
-
-In the following sections, we'll explore how to use ZenWave Domain Language (ZDL) as an Interface Definition Language (IDL) for OpenAPI, leveraging ZenWave SDK to generate complete OpenAPI v3 specifications from your domain models.
-
-You can then use these generated OpenAPI definitions to build various aspects of your application using [ZenWave API-First tooling](/API-First/OpenAPI/).
-
-## ZenWave Domain Language as Interface Definition Language (IDL) for OpenAPI
-
-Because writing YAML by hand is no fun... You can use ZDL models as Interface Definition Language (IDL) to generate OpenAPI v3 with ZenWave SDK [ZDLToOpenAPIPlugin](/zenwave-sdk/plugins/zdl-to-openapi/).
-
-This approach allows you to:
-
-- Define APIs using a compact, developer-friendly syntax
-- Maintain consistency between your domain model and API contracts
-- Consisten style between your different APIs: naming, pagination, status codes, error handling...
-- Reduce manual YAML writing and potential errors
-
-ZDL has evolved to support defining OpenAPI APIs almost completely, including file uploads and downloads, status codes, and more.
-
-> ⚠️ **The API definitions are your contract with the outside world.** OpenAPI and AsyncAPI are what the systems that integrate with yours read, so they are the source of truth for them. ZDL gives you a fairly complete starting point, and [overlays](/docs/zenwave-sdk/backend-application/#2-the-zw-script) cover what ZDL can't express, so you don't have to edit the generated definitions by hand. When you change the API annotations in your ZDL, regenerate to keep the model and the APIs in sync.
+The REST API of your domain services, written in the model. ZenWave SDK generates the OpenAPI v3 definition from it with [ZDLToOpenAPIPlugin](/zenwave-sdk/plugins/zdl-to-openapi/), and you build the rest with [ZenWave API-First tooling](/API-First/OpenAPI/).
 
 ### Decorating your Services with `@rest`
 
@@ -283,3 +264,7 @@ service PaymentService for (Payment) {
 - **Blob returns.** `receipt(id) Blob` is returned as binary content.
 
 On the implementation side, [OpenAPI Controllers](/zenwave-sdk/plugins/openapi-controllers/#errors-and-problem-details) generates an `ErrorsExceptionHandler` that maps each error exception to its status as a `ProblemDetail`, and the backend generators create the `<Error>Exception` classes the service throws.
+
+## Get the OpenAPI definition
+
+> ⚠️ **The API definitions are your contract with the outside world.** OpenAPI and AsyncAPI are what the systems that integrate with yours read, so they are the source of truth for them. ZDL gives you a fairly complete starting point, and [overlays](/docs/zenwave-sdk/backend-application/#2-the-zw-script) cover what ZDL can't express, so you don't have to edit the generated definitions by hand. When you change the API annotations in your ZDL, regenerate to keep the model and the APIs in sync.

@@ -12,7 +12,7 @@ import HumanOnly from '../../../components/HumanOnly.astro';
 import AgentSection from '../../../components/AgentSection.astro';
 
 # ZenWave Domain Language (ZDL)
-A domain specific language (DSL) for modeling Event-Driven microservices.
+A domain specific language (DSL) for describing one DDD Bounded Context: aggregates, commands, events and business rules. Compact and readable for business experts, developers and agents, and structured enough to generate code from. ZDL works well as an Ubiquitous Language format.
 
 <HumanOnly>
 
@@ -23,44 +23,13 @@ A domain specific language (DSL) for modeling Event-Driven microservices.
     <QuoteAuthor>- Alberto Brandolini in Event Storming</QuoteAuthor>
 </Quote>
 
-## Guide: How and Why to Use ZDL
-
-
-### What is ZenWave Domain Language
-
-Inspired by JHipster JDL, ZDL is a language for describing DDD Bounded Contexts, including domain entities and their relationships, services, commands, events and business rules... for Event-Driven Architectures.
-
-It's designed to be compact, readable and expressive. Business friendly, developer friendly, and machine friendly.
-
-ZDL works well as an Ubiquitous Language format.
-
-And because it is designed to be machine-friendly, it can be converted into multiple software artifacts propagating that Ubiquitous Language automatically and effortlessly.
-
-<Image alt="Event-Storming to ZDL Mapping" src="/images/EventStorming-ZDL-Mapping.png" />
-
-### What Problems ZDL Solves
-
-- Thinking and talking about software in a compact and unambiguous way
-- Validating and aligning the mental model of business experts (upstream)
-- Communicating the software design clearly and consistently to developers (downstream)
-- Enabling a machine-readable domain language that can be automatically transformed into consistent backend code (APIs, events, models, tests)
-- Preventing Ubiquitous Language drift across APIs, events, models, documentation, and tests through DSL-driven code generation
-
-
-### How ZDL Fits into a Real Project
-
-- Design Level Event Storming captures the language and mental model of business experts
-- ZDL is a compact and unambiguous way to document that mental model
-- ZenWave SDK can generate a growing list of software artifacts from that model
-- This speeds up the feedback loop between business experts and developers while maintaining Ubiquitous Language coherence
-
-<Image alt="Domain Driven Design Feedback Loop" dark="/posts/ZenWave-360-Business-Domain-Modeling/ZenWave-360-DDD-Feedback-Loop-with-ZW-Products.dark.png" light="/posts/ZenWave-360-Business-Domain-Modeling/ZenWave-360-DDD-Feedback-Loop-with-ZW-Products.light.png" style={{marginTop: '15px'}} />
-
 </HumanOnly>
+
+## Learn by example
 
 ### Minimal Complete ZDL Example
 
-This example shows the smallest complete ZDL model that captures an aggregate, a command acting on it, and the domain event it emits.
+This example shows the smallest complete ZDL model: an aggregate, a command acting on it that is exposed as a REST `POST`, and the domain event it emits to an AsyncAPI channel and topic, keyed by a payload field.
 
 ```zdl
 @aggregate
@@ -69,10 +38,13 @@ entity Order {
   status OrderStatus
 }
 
+@rest("/orders")
 service OrderService for (Order) {
+  @post
   placeOrder(Order) Order withEvents OrderPlaced
 }
 
+@asyncapi({ channel: "OrdersPlacedChannel", topic: "orders.placed", key: id })
 event OrderPlaced {
   id String
   dateTime Instant
@@ -80,6 +52,62 @@ event OrderPlaced {
 ```
 
 <HumanOnly>
+
+### Real models
+
+The best way to learn ZDL is from complete models. They come from [zenwave-playground](https://github.com/ZenWave360/zenwave-playground) and [Arcadia Editions](/docs/examples/eda-examples/), pinned to a tag.
+
+**Shopping cart.** An aggregate with a lifecycle, business rules and the `@asyncapi` annotations that link events to channels.
+
+<RemoteCode
+  summary="Shopping cart: lifecycle, rules and @asyncapi"
+  language="zdl" collapsed={true}
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/asyncapi-shopping-cart/shopping-cart/zenwave-model.zdl" />
+
+**Customer address.** A small JPA model, from the transactional outbox example.
+
+<RemoteCode
+  summary="Customer address with transactional outbox (JPA)"
+  language="zdl" collapsed={true}
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/transactional-outbox-modulith-jpa/zenwave-model.zdl" />
+
+**Order fulfillment.** The same language generating Kotlin.
+
+<RemoteCode
+  summary="Order fulfillment (Kotlin)"
+  language="zdl" collapsed={true}
+  url="https://github.com/ZenWave360/zenwave-playground/blob/v20261205/examples/order-fulfillment-kotlin/zenwave-model.zdl" />
+
+**Arcadia, Orders Checkout.** One bounded context of a five-microservice e-commerce.
+
+<RemoteCode
+  summary="Arcadia Orders Checkout: domain-model.zdl"
+  language="zdl" collapsed={true}
+  url="https://github.com/arcadia-editions/orders-checkout-api/blob/website-docs/2026-12/domain-model.zdl" />
+
+**Arcadia, Payments Processing.** The same bounded context in two shapes. As a microservice it talks to other services through `@asyncapi` topics.
+
+<RemoteCode
+  summary="Arcadia Payments Processing as a microservice"
+  language="zdl" collapsed={true}
+  url="https://github.com/arcadia-editions/payments-processing-api/blob/website-docs/2026-12/domain-model.zdl" />
+
+In the modulith it talks to the other modules with `@listener` and internal events. See [Events and commands](/docs/event-driven-design/events-and-commands/).
+
+<RemoteCode
+  summary="Arcadia Payments Processing inside a modulith"
+  language="zdl" collapsed={true}
+  url="https://github.com/arcadia-editions/arcadia-editions-modulith-api/blob/website-docs/2026-12/payments-processing-domain-model.zdl" />
+
+</HumanOnly>
+
+<HumanOnly>
+
+## Guide: How and Why to Use ZDL
+
+ZDL is inspired by JHipster JDL. A ZDL model sits between Event Storming and the code: it documents the mental model of the business experts in a compact and unambiguous way, and it is what ZenWave SDK and your agents build from. The cycle is described in [Shortening the DDD feedback loop](/docs/#shortening-the-ddd-feedback-loop).
+
+<Image alt="Event-Storming to ZDL Mapping" src="/images/EventStorming-ZDL-Mapping.png" />
 
 ### Building a Domain Model Incrementally with ZDL
 
